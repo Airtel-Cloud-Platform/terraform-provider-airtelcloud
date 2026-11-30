@@ -19,7 +19,7 @@ terraform {
   required_providers {
     airtelcloud = {
       source  = "Airtel-Cloud-Platform/airtelcloud"
-      version = "2.0.1"
+      version = "2.0.2"
     }
   }
 }
