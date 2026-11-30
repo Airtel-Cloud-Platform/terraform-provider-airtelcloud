@@ -283,14 +283,27 @@ func (r *LBVirtualServerResource) ValidateConfig(ctx context.Context, req resour
 	}
 
 	// The API requires monitor_name whenever redirect_https is not enabled.
-	// Surface this at plan time instead of as a 422 at apply time.
-	redirectHTTPS := !data.RedirectHTTPS.IsNull() && data.RedirectHTTPS.ValueBool()
-	monitorNameSet := !data.MonitorName.IsNull() && data.MonitorName.ValueString() != ""
-	if !redirectHTTPS && !monitorNameSet {
+	// A value from a variable is unknown during terraform validate, so do not
+	// treat it as empty. The check runs again at plan time once the value is known.
+	if lbVirtualServerMonitorNameMissing(data.RedirectHTTPS, data.MonitorName) {
 		resp.Diagnostics.AddAttributeError(path.Root("monitor_name"),
 			"Invalid Configuration",
 			"monitor_name is required when redirect_https is not enabled.")
 	}
+}
+
+// lbVirtualServerMonitorNameMissing reports whether a known configuration omits
+// monitor_name while redirect_https is off. Unknown values are skipped: a
+// variable reference is unknown during terraform validate even when
+// terraform.tfvars supplies it, and ValueString on an unknown string is "".
+func lbVirtualServerMonitorNameMissing(redirectHTTPS types.Bool, monitorName types.String) bool {
+	if redirectHTTPS.IsUnknown() || monitorName.IsUnknown() {
+		return false
+	}
+	if !redirectHTTPS.IsNull() && redirectHTTPS.ValueBool() {
+		return false
+	}
+	return monitorName.IsNull() || monitorName.ValueString() == ""
 }
 
 func (r *LBVirtualServerResource) extractNodes(ctx context.Context, data *LBVirtualServerResourceModel) ([]models.VirtualServerNode, error) {
