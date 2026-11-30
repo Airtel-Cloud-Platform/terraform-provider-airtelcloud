@@ -635,7 +635,7 @@ terraform import airtelcloud_storage_bucket.private_bucket <bucket-name>
 
 ### airtelcloud_volume
 
-Manages a block storage volume. Attach with `compute_name`. Changing the name detaches and re-attaches in place.
+Manages a block storage volume. Attach with `compute_name`. Changing `compute_name` moves the attachment. `type` is the console tier: `Base`, `Standard`, or `High Performance`.
 
 #### Example Usage
 
@@ -643,7 +643,7 @@ Manages a block storage volume. Attach with `compute_name`. Changing the name de
 resource "airtelcloud_volume" "data_volume" {
   name              = "storage-volume"
   size              = 50
-  type              = "Standard Performance"
+  type              = "Standard"
   availability_zone = "S1"
   vpc_name          = "copper-vpc1"
   subnet_name       = "asg-vip-demo"
@@ -658,9 +658,9 @@ resource "airtelcloud_volume" "data_volume" {
 | Argument | Type | Required | Description |
 |---|---|---|---|
 | `name` | String | Yes | Volume name. |
-| `size` | Int64 | Yes | Volume size in GB. |
+| `size` | Int64 | Yes | Size in GB, from 50 to 4095. Can increase later. Cannot shrink. |
 | `availability_zone` | String | Yes | Availability zone. |
-| `type` | String | Yes | Tier: API name or UI label (`Standard Performance`). |
+| `type` | String | Yes | Console tier: `Base`, `Standard`, or `High Performance`. |
 | `vpc_name` | String | Yes | VPC name. Resolved internally to an ID. Forces new resource. |
 | `subnet_name` | String | Yes | Subnet name. Resolved internally to an ID. Forces new resource. |
 | `compute_name` | String | No | VM instance name to attach to. Omit to leave unattached. |
