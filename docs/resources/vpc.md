@@ -37,6 +37,11 @@ resource "airtelcloud_vpc" "main" {
 - `enable_dns_hostnames` (Boolean) - Whether DNS hostnames are enabled. Default: `false`.
 - `enable_dns_support` (Boolean) - Whether DNS support is enabled. Default: `true`.
 - `tags` (Map of String) - A map of tags to assign to the VPC.
+- `timeouts` (Block) - Operation timeouts. See [Timeouts](#timeouts).
+
+### Timeouts
+
+- `create` (String) - How long to wait for VPC creation to finish. Defaults to 30 minutes.
 
 ## Attribute Reference
 
