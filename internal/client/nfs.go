@@ -3,16 +3,46 @@ package client
 import (
 	"context"
 	"fmt"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/Airtel-Cloud-Platform/terraform-provider-airtelcloud/internal/models"
 )
 
+// withFileStorageZone copies the client so requests send ce-availability-zone,
+// matching the console call for this zone.
+func (c *Client) withFileStorageZone(az string) *Client {
+	az = strings.TrimSpace(az)
+	if az == "" {
+		return c
+	}
+	return c.WithAvailabilityZone(az)
+}
+
+// fileStorageVolumeWriteBody matches the console create body: numeric size and an empty tags object.
+func fileStorageVolumeWriteBody(name, desc, size, az string) (map[string]any, error) {
+	n, err := strconv.Atoi(strings.TrimSpace(size))
+	if err != nil || n <= 0 {
+		return nil, fmt.Errorf("file storage size must be a positive whole number of GB, got %q", size)
+	}
+	body := map[string]any{
+		"name":             name,
+		"availabilityZone": az,
+		"size":             n,
+		"tags":             map[string]string{},
+	}
+	if strings.TrimSpace(desc) != "" {
+		body["desc"] = desc
+	}
+	return body, nil
+}
+
 // GetFileStorageVolume retrieves a file storage volume by name
 func (c *Client) GetFileStorageVolume(ctx context.Context, name, availabilityZone string) (*models.FileStorageVolume, error) {
 	var volume models.FileStorageVolume
 	path := fmt.Sprintf("/api/storage-plugin/v1/domain/%s/project/%s/file-storage/volume/%s?availabilityZone=%s", c.Organization, c.ProjectName, name, availabilityZone)
-	err := c.Get(ctx, path, &volume)
+	err := c.withFileStorageZone(availabilityZone).Get(ctx, path, &volume)
 	if err != nil {
 		return nil, err
 	}
@@ -32,28 +62,28 @@ func (c *Client) ListFileStorageVolumes(ctx context.Context) (*models.FileStorag
 
 // CreateFileStorageVolume creates a new file storage volume
 func (c *Client) CreateFileStorageVolume(ctx context.Context, req *models.CreateFileStorageVolumeRequest) error {
-	path := fmt.Sprintf("/api/storage-plugin/v1/domain/%s/project/%s/file-storage/volume", c.Organization, c.ProjectName)
-	err := c.Post(ctx, path, req, nil)
+	body, err := fileStorageVolumeWriteBody(req.Name, req.Description, req.Size, req.AvailabilityZone)
 	if err != nil {
 		return err
 	}
-	return nil
+	path := fmt.Sprintf("/api/storage-plugin/v1/domain/%s/project/%s/file-storage/volume", c.Organization, c.ProjectName)
+	return c.withFileStorageZone(req.AvailabilityZone).Post(ctx, path, body, nil)
 }
 
 // UpdateFileStorageVolume updates an existing file storage volume
 func (c *Client) UpdateFileStorageVolume(ctx context.Context, name string, req *models.UpdateFileStorageVolumeRequest) error {
-	path := fmt.Sprintf("/api/storage-plugin/v1/domain/%s/project/%s/file-storage/volume/%s", c.Organization, c.ProjectName, name)
-	err := c.Put(ctx, path, req, nil)
+	body, err := fileStorageVolumeWriteBody(req.Name, req.Description, req.Size, req.AvailabilityZone)
 	if err != nil {
 		return err
 	}
-	return nil
+	path := fmt.Sprintf("/api/storage-plugin/v1/domain/%s/project/%s/file-storage/volume/%s", c.Organization, c.ProjectName, name)
+	return c.withFileStorageZone(req.AvailabilityZone).Put(ctx, path, body, nil)
 }
 
 // DeleteFileStorageVolume deletes a file storage volume by name
 func (c *Client) DeleteFileStorageVolume(ctx context.Context, name, availabilityZone string) error {
 	path := fmt.Sprintf("/api/storage-plugin/v1/domain/%s/project/%s/file-storage/volume/%s?availabilityZone=%s", c.Organization, c.ProjectName, name, availabilityZone)
-	return c.Delete(ctx, path)
+	return c.withFileStorageZone(availabilityZone).Delete(ctx, path)
 }
 
 // WaitForFileStorageVolumeReady waits for a file storage volume to become ready
