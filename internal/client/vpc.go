@@ -30,8 +30,13 @@ func (c *Client) ListVPCs(ctx context.Context) (*models.VPCListResponse, error) 
 	return &response, nil
 }
 
-// CreateVPC creates a new VPC
+// CreateVPC creates a new VPC and waits up to 30 minutes for the operation to finish.
 func (c *Client) CreateVPC(ctx context.Context, req *models.CreateVPCRequest) (*models.VPC, error) {
+	return c.CreateVPCWithTimeout(ctx, req, 30*time.Minute)
+}
+
+// CreateVPCWithTimeout creates a new VPC and waits up to timeout for the operation to finish.
+func (c *Client) CreateVPCWithTimeout(ctx context.Context, req *models.CreateVPCRequest, timeout time.Duration) (*models.VPC, error) {
 	var response struct {
 		VPC         *models.VPC `json:"vpc"`
 		OperationID string      `json:"operation_id,omitempty"`
@@ -45,7 +50,7 @@ func (c *Client) CreateVPC(ctx context.Context, req *models.CreateVPCRequest) (*
 
 	// If there's an operation ID, wait for completion
 	if response.OperationID != "" {
-		err = c.WaitForOperation(ctx, response.OperationID, 5*time.Minute)
+		err = c.WaitForOperation(ctx, response.OperationID, timeout)
 		if err != nil {
 			return nil, fmt.Errorf("failed to create VPC: %w", err)
 		}

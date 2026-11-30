@@ -3,7 +3,9 @@ package provider
 import (
 	"context"
 	"fmt"
+	"time"
 
+	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,6 +23,8 @@ import (
 var _ resource.Resource = &VPCResource{}
 var _ resource.ResourceWithImportState = &VPCResource{}
 
+const defaultVPCCreateTimeout = 30 * time.Minute
+
 func NewVPCResource() resource.Resource {
 	return &VPCResource{}
 }
@@ -32,14 +36,15 @@ type VPCResource struct {
 
 // VPCResourceModel describes the resource data model.
 type VPCResourceModel struct {
-	ID                 types.String `tfsdk:"id"`
-	Name               types.String `tfsdk:"name"`
-	CIDRBlock          types.String `tfsdk:"cidr_block"`
-	State              types.String `tfsdk:"state"`
-	EnableDNSHostnames types.Bool   `tfsdk:"enable_dns_hostnames"`
-	EnableDNSSupport   types.Bool   `tfsdk:"enable_dns_support"`
-	IsDefault          types.Bool   `tfsdk:"is_default"`
-	Tags               types.Map    `tfsdk:"tags"`
+	ID                 types.String   `tfsdk:"id"`
+	Name               types.String   `tfsdk:"name"`
+	CIDRBlock          types.String   `tfsdk:"cidr_block"`
+	State              types.String   `tfsdk:"state"`
+	EnableDNSHostnames types.Bool     `tfsdk:"enable_dns_hostnames"`
+	EnableDNSSupport   types.Bool     `tfsdk:"enable_dns_support"`
+	IsDefault          types.Bool     `tfsdk:"is_default"`
+	Tags               types.Map      `tfsdk:"tags"`
+	Timeouts           timeouts.Value `tfsdk:"timeouts"`
 }
 
 func (r *VPCResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -95,6 +100,11 @@ func (r *VPCResource) Schema(ctx context.Context, req resource.SchemaRequest, re
 				Optional:            true,
 			},
 		},
+		Blocks: map[string]schema.Block{
+			"timeouts": timeouts.Block(ctx, timeouts.Opts{
+				Create: true,
+			}),
+		},
 	}
 }
 
@@ -126,6 +136,12 @@ func (r *VPCResource) Create(ctx context.Context, req resource.CreateRequest, re
 		return
 	}
 
+	createTimeout, diags := data.Timeouts.Create(ctx, defaultVPCCreateTimeout)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	// Convert tags map to []models.Tag
 	var tags []models.Tag
 	if !data.Tags.IsNull() {
@@ -145,7 +161,7 @@ func (r *VPCResource) Create(ctx context.Context, req resource.CreateRequest, re
 		Tags:               tags,
 	}
 
-	vpc, err := r.client.CreateVPC(ctx, createReq)
+	vpc, err := r.client.CreateVPCWithTimeout(ctx, createReq, createTimeout)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to create VPC, got error: %s", err))
 		return
