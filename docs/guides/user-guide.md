@@ -181,22 +181,23 @@ terraform import airtelcloud_security_group_rule.ssh <security_group_id>/<rule_i
 
 ### airtelcloud_subnet
 
-Manages a VPC subnet with configurable timeouts.
+Creates a subnet in a VPC. The arguments match the console form. `subnet_sub_role` is `Private`, `Zonal VIP`, or `Regional VIP`.
 
 #### Example Usage
 
 ```terraform
 resource "airtelcloud_subnet" "private" {
-  network_id         = "029ac9b8-d93e-4691-a7cb-2f651c607cfe"
+  vpc_name           = "app-vpc"
   name               = "private-subnet"
+  description        = "Application servers"
   ipv4_address_space = "10.1.19.0/24"
   subnet_sub_role    = "Private"
   availability_zone  = "S2"
   labels             = ["Provider Test"]
 
   timeouts {
-    create = "5m"
-    delete = "4m"
+    create = "10m"
+    delete = "10m"
   }
 }
 ```
@@ -205,14 +206,13 @@ resource "airtelcloud_subnet" "private" {
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `network_id` | String | Yes | VPC (network) ID. Forces new resource. |
-| `name` | String | Yes | Subnet name. |
-| `ipv4_address_space` | String | Yes | IPv4 CIDR block (e.g., `10.1.19.0/24`). Forces new resource. |
-| `description` | String | No | Subnet description. |
-| `availability_zone` | String | No | Availability zone. |
-| `subnet_sub_role` | String | No | Subnet role (e.g., `Private`, `VIP`). |
-| `region` | String | No | Region name. |
-| `labels` | List of String | No | Labels for the subnet. |
+| `vpc_name` | String | Yes | VPC name. The provider looks up the VPC ID. Changing it creates a new subnet. |
+| `name` | String | Yes | Subnet name. Changing it creates a new subnet. |
+| `subnet_sub_role` | String | Yes | `Private`, `Zonal VIP`, or `Regional VIP`. Changing it creates a new subnet. |
+| `availability_zone` | String | Yes | Zone, such as `S1`. Changing it creates a new subnet. |
+| `ipv4_address_space` | String | Yes | IPv4 CIDR, such as `10.1.19.0/24`. Changing it creates a new subnet. |
+| `description` | String | No | Description. Can change later. |
+| `labels` | List of String | No | Labels sent when the subnet is created. |
 
 #### Attribute Reference
 
@@ -220,7 +220,8 @@ resource "airtelcloud_subnet" "private" {
 |---|---|---|
 | `id` | String | Subnet ID. |
 | `state` | String | Current state. |
-| `ipv6_address_space` | String | IPv6 CIDR block (if assigned). |
+| `region` | String | Region returned by the API. |
+| `ipv6_address_space` | String | IPv6 CIDR block, when assigned. |
 | `created_by` | String | Creator. |
 | `create_time` | String | Creation timestamp. |
 
@@ -234,7 +235,7 @@ resource "airtelcloud_subnet" "private" {
 #### Import
 
 ```bash
-terraform import airtelcloud_subnet.private <network_id>/<subnet_id>
+terraform import airtelcloud_subnet.private <vpc_name>/<subnet_id>
 ```
 
 ---
@@ -1449,7 +1450,7 @@ terraform import <resource_type>.<name> <import_id>
 |---|---|---|
 | `airtelcloud_security_group` | `<numeric-id>` | `42` |
 | `airtelcloud_security_group_rule` | `<sg_id>/<rule_id>` | `42/10` |
-| `airtelcloud_subnet` | `<network_id>/<subnet_id>` | `029a.../35df...` |
+| `airtelcloud_subnet` | `<vpc_name>/<subnet_id>` | `app-vpc/35df...` |
 | `airtelcloud_public_ip` | `<uuid>` | `a1b2c3d4-...` |
 | `airtelcloud_public_ip_policy_rule` | `<public_ip_id>/<target_vip>/<public_ip>/<rule_id>` | `uuid/10.1.1.5/203.0.113.5/uuid` |
 | `airtelcloud_vm` | `<compute-id>` | `b603ccb5-...` |

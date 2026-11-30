@@ -46,7 +46,7 @@ variable "resource_prefix" {
 
 # Create a private subnet
 resource "airtelcloud_subnet" "private" {
-  network_id         = "029ac9b8-d93e-4691-a7cb-2f651c607cfe"
+  vpc_name           = "app-vpc"
   name               = "${var.resource_prefix}-tf1-subnet"
   ipv4_address_space = "10.1.19.0/24"
   subnet_sub_role    = "Private"
@@ -61,11 +61,11 @@ resource "airtelcloud_subnet" "private" {
 
 # Create a VIP subnet
 #resource "airtelcloud_subnet" "vip" {
-#  network_id         = "029ac9b8-d93e-4691-a7cb-2f651c607cfe"
+#  vpc_name           = "app-vpc"
 #  name               = "${var.resource_prefix}-vip-subnet"
 #  ipv4_address_space = "10.1.12.0/24"
 #  availability_zone  = "S2"
-#  subnet_sub_role    = "Vip"
+#  subnet_sub_role    = "Zonal VIP"
 #  labels             = ["VIP Provider Test"]
 #  description        = "VIP subnet for load balancers"
 #
