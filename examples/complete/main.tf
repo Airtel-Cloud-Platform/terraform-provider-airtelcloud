@@ -67,8 +67,7 @@ resource "airtelcloud_security_group" "web" {
 
 # Create a private subnet
 resource "airtelcloud_subnet" "tf_private" {
-  #network_id       = "66f0fd26-9362-4f52-8d41-10de059e88fb"
-  network_name       = "copper-vpc01"
+  vpc_name           = "copper-vpc01"
   name               = "${var.resource_prefix}-tf1-subnet"
   ipv4_address_space = "10.10.90.0/24"
   subnet_sub_role    = "Private"

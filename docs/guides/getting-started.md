@@ -228,7 +228,7 @@ Creates a private subnet within an existing VPC, with labels and custom timeouts
 
 ```terraform
 resource "airtelcloud_subnet" "private" {
-  network_id         = "029ac9b8-d93e-4691-a7cb-2f651c607cfe"
+  vpc_name           = "app-vpc"
   name               = "ashok-d-subnet"
   ipv4_address_space = "10.1.14.0/24"
   subnet_sub_role    = "Private"

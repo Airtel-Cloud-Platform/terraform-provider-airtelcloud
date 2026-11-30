@@ -7,70 +7,115 @@ description: |-
 
 # airtelcloud_subnet (Resource)
 
-Manages an Airtel Cloud VPC subnet.
+Creates a subnet in a VPC. Set `vpc_name` to the VPC name. The provider looks up the VPC ID.
 
-Uses the v2.1 API with domain/project URL paths. The provider's `organization` and `project_name` settings are embedded in the API URL automatically.
+| Console field | Argument | Required |
+|---|---|---|
+| Name | `name` | Yes |
+| Description | `description` | No |
+| Subnet Sub Role | `subnet_sub_role` | Yes |
+| Availability Zone | `availability_zone` | Yes |
+| IPv4 CIDR | `ipv4_address_space` | Yes |
+| Labels | `labels` | No |
+
+`subnet_sub_role` is one of the three console roles:
+
+| Console option | Set `subnet_sub_role` to |
+|---|---|
+| Private | `Private` |
+| Zonal VIP | `Zonal VIP` |
+| Regional VIP | `Regional VIP` |
 
 ## Example Usage
 
+### Private subnet
+
 ```terraform
 resource "airtelcloud_subnet" "private" {
-  network_id         = "029ac9b8-d93e-4691-a7cb-2f651c607cfe"
-  name               = "app-private-subnet"
-  ipv4_address_space = "10.1.14.0/24"
+  vpc_name           = "app-vpc"
+  name               = "app-private"
+  description        = "Application servers"
   subnet_sub_role    = "Private"
-  availability_zone  = "S2"
-  labels             = ["Production"]
+  availability_zone  = "S1"
+  ipv4_address_space = "10.1.14.0/24"
+  labels             = ["app"]
 
   timeouts {
-    create = "5m"
-    delete = "4m"
+    create = "10m"
+    delete = "10m"
   }
 }
+```
 
-output "private_subnet_id" {
-  description = "ID of the private subnet"
-  value       = airtelcloud_subnet.private.id
+### Zonal VIP subnet
+
+Use this role for a load balancer VIP in one zone.
+
+```terraform
+resource "airtelcloud_subnet" "zonal_vip" {
+  vpc_name           = "app-vpc"
+  name               = "app-zonal-vip"
+  subnet_sub_role    = "Zonal VIP"
+  availability_zone  = "S1"
+  ipv4_address_space = "10.1.20.0/24"
 }
 ```
+
+### Regional VIP subnet
+
+```terraform
+resource "airtelcloud_subnet" "regional_vip" {
+  vpc_name           = "app-vpc"
+  name               = "app-regional-vip"
+  subnet_sub_role    = "Regional VIP"
+  availability_zone  = "S1"
+  ipv4_address_space = "10.1.21.0/24"
+}
+```
+
+## What you can change later
+
+| Change | What happens |
+|---|---|
+| `description` | Updated in place. |
+| `name`, `subnet_sub_role`, `availability_zone`, `ipv4_address_space`, `vpc_name` | Terraform creates a new subnet. |
+| `labels` | Sent when the subnet is created. A later change is not applied to the existing subnet. |
+
+Create waits until the subnet state is `Allocated`. Delete waits until the subnet is gone. Both default to 10 minutes.
 
 ## Argument Reference
 
 ### Required
 
-- `network_id` (String) - The ID of the network (VPC) to create the subnet in.
-- `name` (String) - The name of the subnet.
-- `ipv4_address_space` (String) - The IPv4 CIDR block for the subnet (e.g., `10.1.14.0/24`).
+- `vpc_name` (String) - VPC name. The provider looks up the VPC ID. Changing it creates a new subnet.
+- `name` (String) - Subnet name. Changing it creates a new subnet.
+- `subnet_sub_role` (String) - `Private`, `Zonal VIP`, or `Regional VIP`. Changing it creates a new subnet.
+- `availability_zone` (String) - Zone shown in the console, such as `S1`. Changing it creates a new subnet.
+- `ipv4_address_space` (String) - IPv4 CIDR, such as `10.1.14.0/24`. Changing it creates a new subnet.
 
 ### Optional
 
-- `description` (String) - A description of the subnet.
-- `availability_zone` (String) - The availability zone for the subnet (e.g., `S2`).
-- `subnet_sub_role` (String) - The sub-role of the subnet. Valid values: `Private`, `VIP`.
-- `region` (String) - The region of the subnet (e.g., `south`).
-- `labels` (List of String) - List of labels for the subnet.
+- `description` (String) - Description. You can change this later.
+- `labels` (List of String) - Labels sent at create.
 
 ### Timeouts
 
-The `timeouts` block supports:
-
-- `create` (String) - Time to wait for subnet creation. Default: `10m`.
-- `delete` (String) - Time to wait for subnet deletion. Default: `10m`.
+- `create` (String) - Time to wait for state `Allocated`. Default: `10m`.
+- `delete` (String) - Time to wait for the subnet to disappear. Default: `10m`.
 
 ## Attribute Reference
 
-In addition to all arguments above, the following attributes are exported:
-
-- `id` (String) - The unique identifier of the subnet.
-- `state` (String) - The current state of the subnet.
-- `ipv6_address_space` (String) - The IPv6 address space.
-- `created_by` (String) - The user who created the subnet.
-- `create_time` (String) - The creation time of the subnet.
+- `id` (String) - Subnet ID.
+- `state` (String) - Current state, such as `Allocated`.
+- `region` (String) - Region returned by the API.
+- `ipv6_address_space` (String) - IPv6 address space, when the API returns one.
+- `created_by` (String) - User who created the subnet.
+- `create_time` (String) - Creation time.
 
 ## Import
 
-Subnets can be imported using the `id`:
+Import with the VPC name and the subnet ID:
 
 ```shell
-terraform import airtelcloud_subnet.private <subnet-id>
+terraform import airtelcloud_subnet.private <vpc_name>/<subnet_id>
 ```
