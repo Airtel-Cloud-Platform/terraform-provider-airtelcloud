@@ -7,13 +7,21 @@ description: |-
 
 # airtelcloud_volume (Resource)
 
-Manages an Airtel Cloud block storage volume.
+Creates a block storage volume in a VPC subnet. You can leave it unattached, or attach it to a virtual machine with `compute_name`.
 
-Uses the v2.1 Volume API with domain/project URL paths. Volumes are created using the `create-and-attach` endpoint.
+Pick `type` from the same three tiers shown in the console. The provider matches the console label, and letter case does not matter.
+
+| Console option | Set `type` to |
+|---|---|
+| Base | `Base` |
+| Standard | `Standard` |
+| High Performance | `High Performance` |
+
+If the console shows a longer label, such as `Standard Performance` or `High Performance`, copy that text. An unknown tier fails at apply and lists the tiers available in that subnet.
 
 ## Example Usage
 
-### Basic Volume
+### Standard volume
 
 ```terraform
 resource "airtelcloud_volume" "data" {
@@ -21,93 +29,102 @@ resource "airtelcloud_volume" "data" {
   size              = 100
   availability_zone = "S1"
   vpc_name          = "copper-vpc1"
-  subnet_name       = "asg-vip-demo"
-  type              = "Standard Performance"
+  subnet_name       = "app-subnet"
+  type              = "Standard"
 }
 ```
 
-### Volume with Encryption and Labels
+### High Performance volume, encrypted and attached
 
 ```terraform
 resource "airtelcloud_volume" "encrypted" {
   name              = "encrypted-volume"
-  size              = 50
+  size              = 100
   availability_zone = "S1"
-  vpc_name          = airtelcloud_vpc.example.name
-  subnet_name       = airtelcloud_subnet.example.name
-  type              = "Standard Performance"
-  is_encrypted      = true
-  enable_backup     = true
-  labels            = ["app"]
+  vpc_name          = "copper-vpc1"
+  subnet_name       = "app-subnet"
+  type              = "High Performance"
+
+  compute_name  = "web-1"
+  is_encrypted  = true
+  enable_backup = true
+  labels        = ["app"]
 }
 ```
 
-### Volume Attached to Compute Instance
+### Base volume
 
 ```terraform
-resource "airtelcloud_volume" "attached" {
-  name              = "attached-volume"
-  size              = 50
+resource "airtelcloud_volume" "base" {
+  name              = "archive-volume"
+  size              = 200
   availability_zone = "S1"
-  vpc_name          = airtelcloud_vpc.example.name
-  subnet_name       = airtelcloud_subnet.example.name
-  type              = "Standard Performance"
-  compute_name      = airtelcloud_vm.example.instance_name
-  is_encrypted      = true
-  bootable          = false
+  vpc_name          = "copper-vpc1"
+  subnet_name       = "app-subnet"
+  type              = "Base"
 }
 ```
 
-### Re-attach Volume to a Different Compute Instance
+### Move the volume to another virtual machine
 
-Changing `compute_name` detaches the volume from the old instance and attaches it to the new one without destroying and recreating the volume.
+Change `compute_name`. Terraform detaches the volume from the old virtual machine and attaches it to the new one. The volume is not recreated.
 
 ```terraform
 resource "airtelcloud_volume" "data" {
   name              = "data-volume"
   size              = 100
   availability_zone = "S1"
-  vpc_name          = airtelcloud_vpc.example.name
-  subnet_name       = airtelcloud_subnet.example.name
-  type              = "Standard Performance"
+  vpc_name          = "copper-vpc1"
+  subnet_name       = "app-subnet"
+  type              = "Standard"
 
-  compute_name = airtelcloud_vm.new_instance.instance_name
+  compute_name = "web-2"
 }
 ```
+
+## What you can change later
+
+| Change | What happens |
+|---|---|
+| Increase `size` | The volume grows in place. Size must stay between 50 and 4095 GB. A smaller size is rejected. |
+| `name`, `labels`, `enable_backup` | Updated in place. |
+| `compute_name` | Detaches from the current virtual machine, then attaches to the new one. Leave it unset to keep the volume unattached. |
+| `vpc_name`, `subnet_name`, `is_encrypted`, `bootable` | Terraform creates a new volume. |
+| `type`, `availability_zone` | Do not change these on an existing volume. Create a new volume in the tier or zone you want. |
+
+Destroy detaches the volume from its virtual machine, then deletes the volume and its data.
 
 ## Argument Reference
 
 ### Required
 
-- `name` (String) - The name of the volume.
-- `size` (Number) - The size of the volume in GB. Must be between 50 and 4095.
-- `availability_zone` (String) - Availability zone from the UI (for example `S1`).
-- `type` (String) - Volume tier. API type name or UI label such as `Standard Performance`. Resolved via `GET .../volume_types?group=BLOCK_STORAGE` with the `subnet-id` header.
-- `vpc_name` (String) - VPC name. Resolved to an ID for the API. Forces replacement if changed.
-- `subnet_name` (String) - Subnet name. Resolved to an ID for the API and the `subnet-id` header. Forces replacement if changed.
+- `name` (String) - Volume name.
+- `size` (Number) - Size in GB. Minimum 50, maximum 4095. You can increase it later. You cannot shrink it.
+- `availability_zone` (String) - Zone shown in the console, such as `S1`.
+- `type` (String) - Console tier: `Base`, `Standard`, or `High Performance`.
+- `vpc_name` (String) - VPC name. Changing it creates a new volume.
+- `subnet_name` (String) - Subnet name in that VPC. Changing it creates a new volume.
 
 ### Optional
 
-- `compute_name` (String) - VM instance name to attach to. Resolved internally to a compute ID. Changing this value detaches and re-attaches in place. Omit to leave the volume unattached.
-- `labels` (List of String) - Optional labels. Set after create via `PATCH .../volumes/labels` using the numeric volume id (UUID is rejected by the API).
-- `is_encrypted` (Boolean) - Whether the volume is encrypted. Default: `false`. Forces replacement if changed.
-- `bootable` (Boolean) - Whether the volume is bootable. Default: `false`. Forces replacement if changed.
-- `enable_backup` (Boolean) - Whether backup is enabled for the volume. Default: `false`.
+- `compute_name` (String) - Virtual machine to attach. Leave it out for an unattached volume. Changing it moves the attachment.
+- `labels` (List of String) - Labels. Applied after the volume is created.
+- `is_encrypted` (Boolean) - Encrypt the volume. Default: `false`. Changing it creates a new volume.
+- `bootable` (Boolean) - Bootable volume. Default: `false`. Changing it creates a new volume.
+- `enable_backup` (Boolean) - Enable backup. Default: `false`.
 
 ## Attribute Reference
 
-In addition to all arguments above, the following attributes are exported:
-
-- `id` (Number) - The unique identifier of the volume.
-- `uuid` (String) - The UUID of the volume.
-- `provider_volume_id` (String) - The provider-specific volume ID.
-- `status` (String) - The current status of the volume (e.g., `available`, `in-use`).
-- `attached_to` (String) - The ID of the compute instance the volume is attached to.
-- `attachment_device` (String) - The device name when attached (e.g., `/dev/sdb`).
+- `id` (Number) - Numeric volume ID.
+- `uuid` (String) - Volume UUID. Use this to import.
+- `provider_volume_id` (String) - Provider volume ID.
+- `status` (String) - Current status, such as `available` or `in-use`.
+- `attached_to` (String) - Compute ID when the volume is attached.
+- `attachment_device` (String) - Device name when attached, such as `/dev/sdb`.
 
 ## Import
 
-Volumes can be imported using the `uuid`:
+Import with the volume UUID:
 
 ```shell
 terraform import airtelcloud_volume.data <volume-uuid>

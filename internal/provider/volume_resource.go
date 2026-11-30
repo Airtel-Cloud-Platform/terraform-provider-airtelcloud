@@ -122,7 +122,7 @@ func (r *VolumeResource) Schema(ctx context.Context, req resource.SchemaRequest,
 				},
 			},
 			"type": schema.StringAttribute{
-				MarkdownDescription: "Volume tier. Accepts the API type name or the UI label (for example `Standard Performance`). Looked up from GET .../volume_types?group=BLOCK_STORAGE with the subnet-id header.",
+				MarkdownDescription: "Console volume tier: `Base`, `Standard`, or `High Performance`. Matching ignores case. A longer console label such as `Standard Performance` is also accepted.",
 				Required:            true,
 			},
 			"status": schema.StringAttribute{
