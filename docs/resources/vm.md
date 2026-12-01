@@ -66,8 +66,16 @@ resource "airtelcloud_vm" "web_server_keypair" {
   availability_zone   = "S1"
   boot_from_volume    = true
   disk_size           = 120
-  volume_type_id      = "31"
+  volume_type_id      = "33" # root disk. In zone N1 this is always 33.
   keypair_name        = "my-linux-keypair"
+
+  # Optional extra disk for files. 3 is Standard Performance in zone N1.
+  additional_volume {
+    volume_type_id = 3
+    volume_size    = 50
+    mount_path     = "/data"
+    filesystem     = "xfs"
+  }
 
   labels = ["production", "keypair-auth", "api"]
 }
@@ -87,7 +95,7 @@ resource "airtelcloud_vm" "web_server_multi_sg" {
   availability_zone   = "S1"
   boot_from_volume    = true
   disk_size           = 100
-  volume_type_id      = "31"
+  volume_type_id      = "33"
   admin_username      = "clouduser"
   admin_password      = var.vm_admin_password
 }
@@ -147,6 +155,55 @@ resource "airtelcloud_vm" "windows_server" {
 }
 ```
 
+## Choosing the disks
+
+A virtual machine needs a disk for the operating system. That disk is the root disk. You can also add one extra disk for your own files, such as application data.
+
+These numbers are for zone **N1**. If your zone is S1, S2, or another zone, open the console and copy the number shown next to the same name. The names stay the same. The numbers change.
+
+### Root disk
+
+The root disk is added for you. In zone N1 its type is always **33** (Default backend). You do not pick Base, Standard, or the other speeds for this disk.
+
+Set these three lines:
+
+```terraform
+boot_from_volume = true
+disk_size        = 100
+volume_type_id   = "33"
+```
+
+`disk_size` is how big the root disk is, in GB. In zone N1, use **100** or more. You can go up in steps of 5 (100, 105, 110) up to 4095.
+
+### Extra disk
+
+Add the `additional_volume` block only when you need more space. Pick one speed from the table and put that number in `volume_type_id`.
+
+| What you need the extra disk for | Name in the console | Number to use in N1 |
+|---|---|---|
+| Files you do not open often | Base Performance | `31` |
+| Everyday files | Standard Performance | `3` |
+| Files that should open faster | High Performance | `1` |
+| A busy application | Ultra Performance | `45` |
+| The fastest disk | Extreme performance | `50` |
+
+A good starting choice is Standard Performance, number `3`.
+
+```terraform
+additional_volume {
+  volume_type_id = 3     # Standard Performance in zone N1
+  volume_size    = 50    # size in GB. Smallest extra disk is 50.
+  mount_path     = "/data" # folder where the disk appears inside the VM
+  filesystem     = "xfs"   # leave this as xfs unless your team asked for another one
+}
+```
+
+`volume_size` must be at least 50. Go up in steps of 5 (50, 55, 60) up to 4095.
+
+`mount_path` is the folder name inside the VM. It must start with `/`. Use `/data` unless you already have a folder name to use.
+
+You can add only one extra disk. If you change its size, type, folder, or filesystem later, Terraform creates a new virtual machine.
+
 ## Argument Reference
 
 ### Required
@@ -174,9 +231,15 @@ resource "airtelcloud_vm" "windows_server" {
 - `user_data` (String) - Cloud-init script to run on instance initialization. Forces replacement on change.
 - `availability_zone` (String) - The availability zone (e.g., `S1`, `S2`). Forces replacement on change.
 - `region` (String) - The region for the instance. Defaults to the provider's `region`.
-- `disk_size` (Number) - The disk size in GB. Default: `20`.
-- `boot_from_volume` (Boolean) - Whether to boot from volume. Default: `true`.
-- `volume_type_id` (String) - The volume type ID.
+- `disk_size` (Number) - Root disk size in GB. In zone N1, use 100 or more, in steps of 5, up to 4095. Default: `20`.
+- `boot_from_volume` (Boolean) - Keep this `true` so the VM starts from the root disk. Default: `true`.
+- `volume_type_id` (String) - Root disk type. In zone N1 use `"33"`. That is the Default backend and is added for you. Do not put 31, 3, 1, 45, or 50 here.
+- `additional_volume` (Block, Optional) - One extra disk for your files. Leave this block out if you only need the root disk. Changing it creates a new VM.
+  - `volume_type_id` (Number) - Speed of the extra disk. In zone N1: `31` Base Performance, `3` Standard Performance, `1` High Performance, `45` Ultra Performance, `50` Extreme performance. Start with `3` unless you were told to use another one.
+  - `volume_size` (Number) - Extra disk size in GB. Smallest is 50. Go up in steps of 5, up to 4095.
+  - `mount_path` (String) - Folder inside the VM where this disk appears, such as `/data`. It must start with `/`.
+  - `filesystem` (String) - How the disk is prepared. Use `xfs` unless your team asked for another value.
+  - `id` (String) - Filled in by the provider. Do not set this.
 - `description` (String) - A description of the compute instance.
 - `enable_backup` (Boolean) - Whether backup is enabled. Default: `false`.
 - `protection_plan` (String) - Protection plan UUID or name for the instance. The provider accepts either the UUID (e.g. `4cb5b1b6-f62f-4fea-b348-d17aa407d64d`) or a plan name as shown in UI (e.g. `S2-ELEMENTS-COPPER-TFT-DAILY-BACKUP-BKP-PP`). Names are resolved to UUIDs at apply time.

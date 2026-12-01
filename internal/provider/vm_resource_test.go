@@ -3,6 +3,8 @@ package provider
 import (
 	"strings"
 	"testing"
+
+	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
 func TestValidateVMLabels(t *testing.T) {
@@ -55,5 +57,33 @@ func TestValidateVMLabels(t *testing.T) {
 				t.Fatalf("validateVMLabelValues() error = %q, want substring %q", err.Error(), tt.wantErr)
 			}
 		})
+	}
+}
+
+func TestAdditionalVolumeForm(t *testing.T) {
+	t.Parallel()
+
+	got, err := additionalVolumeForm(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != "" {
+		t.Fatalf("empty volume form = %q", got)
+	}
+
+	volume := &VMAdditionalVolumeModel{
+		VolumeTypeID: types.Int64Value(50),
+		VolumeSize:   types.Int64Value(50),
+		MountPath:    types.StringValue("/temp"),
+		Filesystem:   types.StringValue("xfs"),
+		ID:           types.StringValue("718d98d0-a735-4d05-bc21-e6fb94f30cef"),
+	}
+	got, err = additionalVolumeForm(volume)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `{"volume_type_id":50,"volume_size":50,"mount_path":"/temp","filesystem":"xfs","id":"718d98d0-a735-4d05-bc21-e6fb94f30cef"}`
+	if got != want {
+		t.Fatalf("form = %s, want %s", got, want)
 	}
 }

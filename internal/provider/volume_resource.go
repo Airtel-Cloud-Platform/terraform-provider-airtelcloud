@@ -122,7 +122,7 @@ func (r *VolumeResource) Schema(ctx context.Context, req resource.SchemaRequest,
 				},
 			},
 			"type": schema.StringAttribute{
-				MarkdownDescription: "Console volume tier: `Base`, `Standard`, or `High Performance`. Matching ignores case. A longer console label such as `Standard Performance` is also accepted.",
+				MarkdownDescription: "Console volume tier label: `Base Performance`, `Standard Performance`, `High Performance`, `Ultra Performance`, or `Extreme performance`. Matching ignores case. A VM root disk uses volume type id `33` in zone N1.",
 				Required:            true,
 			},
 			"status": schema.StringAttribute{

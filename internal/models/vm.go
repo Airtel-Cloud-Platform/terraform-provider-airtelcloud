@@ -88,6 +88,7 @@ type CreateComputeRequest struct {
 	BootFromVolume       bool     `form:"boot_from_volume,omitempty"`
 	VolumeSize           int      `form:"volume_size,omitempty"`
 	VolumeTypeID         int      `form:"volume_type_id,omitempty"`
+	BlockVolumes         string   `form:"block_volumes,omitempty"`
 	OSType               string   `form:"os_type,omitempty"`
 	VMCount              int      `form:"vm_count,omitempty"`
 	KeypairID            string   `form:"keypair_id,omitempty"`
