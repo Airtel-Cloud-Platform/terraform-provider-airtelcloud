@@ -634,6 +634,51 @@ terraform import airtelcloud_storage_bucket.private_bucket <bucket-name>
 
 ---
 
+### airtelcloud_storage_access_key
+
+Creates a login a program uses to upload and download files in an object storage bucket. Set `expiry` in seconds. `2592000` is 30 days. Changing `expiry` deletes the key and creates a new one. `secret_key` is kept in the Terraform state file and is not returned again by the API.
+
+#### Example Usage
+
+```terraform
+resource "airtelcloud_storage_access_key" "application" {
+  expiry = 2592000
+}
+
+output "storage_url" {
+  value = airtelcloud_storage_access_key.application.url
+}
+
+output "storage_access_key" {
+  value     = airtelcloud_storage_access_key.application.access_key
+  sensitive = true
+}
+
+output "storage_secret_key" {
+  value     = airtelcloud_storage_access_key.application.secret_key
+  sensitive = true
+}
+```
+
+#### Argument Reference
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `expiry` | Number | Yes | Lifetime in seconds. `86400` is 1 day, `604800` is 7 days, `2592000` is 30 days, `7776000` is 90 days. Changing it creates a new key. |
+
+#### Attribute Reference
+
+| Attribute | Type | Description |
+|---|---|---|
+| `url` | String | Object storage address. |
+| `access_key` | String | Key the program sends. Sensitive. |
+| `secret_key` | String | Secret for this key. Sensitive. Shown in full only at creation. |
+| `access_key_id` | String | Id used to find or delete the key. |
+| `create_time` | Number | Unix time when the key was created. |
+| `expiry_timestamp` | Number | Unix time when the key stops working. |
+
+---
+
 ### airtelcloud_volume
 
 Manages a block storage volume. Attach with `compute_name`. Changing `compute_name` moves the attachment. `type` is the console tier: `Base`, `Standard`, or `High Performance`.
