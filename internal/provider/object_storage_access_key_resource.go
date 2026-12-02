@@ -60,7 +60,7 @@ func (r *ObjectStorageAccessKeyResource) Schema(ctx context.Context, req resourc
 				},
 			},
 			"expiry": schema.Int64Attribute{
-				MarkdownDescription: "Duration in seconds for key validity (e.g., 2592000 for 30 days). Converted to a Unix timestamp at creation time.",
+				MarkdownDescription: "How long the key stays valid, in seconds. `2592000` is 30 days. Changing this deletes the key and creates a new one.",
 				Required:            true,
 				PlanModifiers: []planmodifier.Int64{
 					int64planmodifier.RequiresReplace(),
@@ -82,7 +82,7 @@ func (r *ObjectStorageAccessKeyResource) Schema(ctx context.Context, req resourc
 				},
 			},
 			"secret_key": schema.StringAttribute{
-				MarkdownDescription: "The S3 secret key. Only fully available after creation.",
+				MarkdownDescription: "The secret that proves the key is yours. Shown in full only when the key is created, then kept in Terraform state. The API does not return it again later.",
 				Computed:            true,
 				Sensitive:           true,
 				PlanModifiers: []planmodifier.String{
