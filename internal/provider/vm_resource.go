@@ -2,6 +2,8 @@ package provider
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"strconv"
@@ -10,6 +12,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -17,6 +20,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -43,43 +47,53 @@ type VMResource struct {
 
 // VMResourceModel describes the resource data model.
 type VMResourceModel struct {
-	ID                 types.String   `tfsdk:"id"`
-	ProviderInstanceID types.String   `tfsdk:"provider_instance_id"`
-	InstanceName       types.String   `tfsdk:"instance_name"`
-	FlavorID           types.String   `tfsdk:"flavor_id"`
-	FlavorName         types.String   `tfsdk:"flavor_name"`
-	ImageID            types.String   `tfsdk:"image_id"`
-	ImageName          types.String   `tfsdk:"image_name"`
-	SnapshotName       types.String   `tfsdk:"snapshot_name"`
-	VPCID              types.String   `tfsdk:"vpc_id"`
-	VPCName            types.String   `tfsdk:"vpc_name"`
-	SubnetID           types.String   `tfsdk:"subnet_id"`
-	SubnetName         types.String   `tfsdk:"subnet_name"`
-	SecurityGroupIDs   types.List     `tfsdk:"security_group_ids"`
-	SecurityGroupNames types.List     `tfsdk:"security_group_names"`
-	KeypairID          types.String   `tfsdk:"keypair_id"`
-	KeypairName        types.String   `tfsdk:"keypair_name"`
-	AdminUsername      types.String   `tfsdk:"admin_username"`
-	AdminPassword      types.String   `tfsdk:"admin_password"`
-	PublicIP           types.String   `tfsdk:"public_ip"`
-	PrivateIP          types.String   `tfsdk:"private_ip"`
-	Status             types.String   `tfsdk:"status"`
-	UserData           types.String   `tfsdk:"user_data"`
-	AvailabilityZone   types.String   `tfsdk:"availability_zone"`
-	OSType             types.String   `tfsdk:"os_type"`
-	Region             types.String   `tfsdk:"region"`
-	DiskSize           types.Int64    `tfsdk:"disk_size"`
-	BootFromVolume     types.Bool     `tfsdk:"boot_from_volume"`
-	VolumeTypeID       types.String   `tfsdk:"volume_type_id"`
-	Description        types.String   `tfsdk:"description"`
-	EnableBackup       types.Bool     `tfsdk:"enable_backup"`
-	ProtectionPlan     types.String   `tfsdk:"protection_plan"`
-	StartDate          types.String   `tfsdk:"start_date"`
-	Weekday            types.String   `tfsdk:"weekday"`
-	StartTime          types.String   `tfsdk:"start_time"`
-	VMCount            types.Int64    `tfsdk:"vm_count"`
-	Labels             types.List     `tfsdk:"labels"`
-	Timeouts           timeouts.Value `tfsdk:"timeouts"`
+	ID                 types.String             `tfsdk:"id"`
+	ProviderInstanceID types.String             `tfsdk:"provider_instance_id"`
+	InstanceName       types.String             `tfsdk:"instance_name"`
+	FlavorID           types.String             `tfsdk:"flavor_id"`
+	FlavorName         types.String             `tfsdk:"flavor_name"`
+	ImageID            types.String             `tfsdk:"image_id"`
+	ImageName          types.String             `tfsdk:"image_name"`
+	SnapshotName       types.String             `tfsdk:"snapshot_name"`
+	VPCID              types.String             `tfsdk:"vpc_id"`
+	VPCName            types.String             `tfsdk:"vpc_name"`
+	SubnetID           types.String             `tfsdk:"subnet_id"`
+	SubnetName         types.String             `tfsdk:"subnet_name"`
+	SecurityGroupIDs   types.List               `tfsdk:"security_group_ids"`
+	SecurityGroupNames types.List               `tfsdk:"security_group_names"`
+	KeypairID          types.String             `tfsdk:"keypair_id"`
+	KeypairName        types.String             `tfsdk:"keypair_name"`
+	AdminUsername      types.String             `tfsdk:"admin_username"`
+	AdminPassword      types.String             `tfsdk:"admin_password"`
+	PublicIP           types.String             `tfsdk:"public_ip"`
+	PrivateIP          types.String             `tfsdk:"private_ip"`
+	Status             types.String             `tfsdk:"status"`
+	UserData           types.String             `tfsdk:"user_data"`
+	AvailabilityZone   types.String             `tfsdk:"availability_zone"`
+	OSType             types.String             `tfsdk:"os_type"`
+	Region             types.String             `tfsdk:"region"`
+	DiskSize           types.Int64              `tfsdk:"disk_size"`
+	BootFromVolume     types.Bool               `tfsdk:"boot_from_volume"`
+	VolumeTypeID       types.String             `tfsdk:"volume_type_id"`
+	AdditionalVolume   *VMAdditionalVolumeModel `tfsdk:"additional_volume"`
+	Description        types.String             `tfsdk:"description"`
+	EnableBackup       types.Bool               `tfsdk:"enable_backup"`
+	ProtectionPlan     types.String             `tfsdk:"protection_plan"`
+	StartDate          types.String             `tfsdk:"start_date"`
+	Weekday            types.String             `tfsdk:"weekday"`
+	StartTime          types.String             `tfsdk:"start_time"`
+	VMCount            types.Int64              `tfsdk:"vm_count"`
+	Labels             types.List               `tfsdk:"labels"`
+	Timeouts           timeouts.Value           `tfsdk:"timeouts"`
+}
+
+// VMAdditionalVolumeModel is the extra data disk created with the VM.
+type VMAdditionalVolumeModel struct {
+	VolumeTypeID types.Int64  `tfsdk:"volume_type_id"`
+	VolumeSize   types.Int64  `tfsdk:"volume_size"`
+	MountPath    types.String `tfsdk:"mount_path"`
+	Filesystem   types.String `tfsdk:"filesystem"`
+	ID           types.String `tfsdk:"id"`
 }
 
 func (r *VMResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -268,8 +282,52 @@ func (r *VMResource) Schema(ctx context.Context, req resource.SchemaRequest, res
 				},
 			},
 			"volume_type_id": schema.StringAttribute{
-				MarkdownDescription: "The volume type ID.",
+				MarkdownDescription: "Root disk type id. In zone N1, `33` is the default backend and is the root disk.",
 				Optional:            true,
+			},
+			"additional_volume": schema.SingleNestedAttribute{
+				Optional:            true,
+				MarkdownDescription: "Extra data disk created with the VM. The provider sends it as `block_volumes`. Changing it creates a new VM.",
+				PlanModifiers: []planmodifier.Object{
+					objectplanmodifier.RequiresReplace(),
+				},
+				Attributes: map[string]schema.Attribute{
+					"volume_type_id": schema.Int64Attribute{
+						Required:            true,
+						MarkdownDescription: "Extra disk tier. N1: `31` Base Performance, `3` Standard Performance, `1` High Performance, `45` Ultra Performance, `50` Extreme performance. `33` is the root disk, not an extra disk.",
+						Validators: []validator.Int64{
+							int64validator.AtLeast(1),
+						},
+					},
+					"volume_size": schema.Int64Attribute{
+						Required:            true,
+						MarkdownDescription: "Size of the extra disk in GB.",
+						Validators: []validator.Int64{
+							int64validator.AtLeast(1),
+						},
+					},
+					"mount_path": schema.StringAttribute{
+						Required:            true,
+						MarkdownDescription: "Mount path on the VM, such as `/temp`.",
+						Validators: []validator.String{
+							stringvalidator.RegexMatches(regexp.MustCompile(`^/`), "must be an absolute path"),
+						},
+					},
+					"filesystem": schema.StringAttribute{
+						Required:            true,
+						MarkdownDescription: "Filesystem for the extra disk, such as `xfs`.",
+						Validators: []validator.String{
+							stringvalidator.LengthAtLeast(1),
+						},
+					},
+					"id": schema.StringAttribute{
+						Computed:            true,
+						MarkdownDescription: "Client id sent with the extra disk. Generated when the VM is created.",
+						PlanModifiers: []planmodifier.String{
+							stringplanmodifier.UseStateForUnknown(),
+						},
+					},
+				},
 			},
 			"description": schema.StringAttribute{
 				MarkdownDescription: "A description of the compute instance.",
@@ -696,6 +754,12 @@ func (r *VMResource) Create(ctx context.Context, req resource.CreateRequest, res
 		}
 	}
 
+	blockVolumes, err := additionalVolumeForm(data.AdditionalVolume)
+	if err != nil {
+		resp.Diagnostics.AddError("Invalid Additional Volume", err.Error())
+		return
+	}
+
 	createReq := &models.CreateComputeRequest{
 		InstanceName:         data.InstanceName.ValueString(),
 		Description:          description,
@@ -716,6 +780,7 @@ func (r *VMResource) Create(ctx context.Context, req resource.CreateRequest, res
 		VolumeSize:           int(data.DiskSize.ValueInt64()),
 		BootFromVolume:       data.BootFromVolume.ValueBool(),
 		VolumeTypeID:         volumeTypeID,
+		BlockVolumes:         blockVolumes,
 		EnableBackup:         data.EnableBackup.ValueBool(),
 		ProtectionPlan:       protectionPlan,
 		StartDate:            startDate,
@@ -1040,4 +1105,44 @@ func validateVMLabelValues(labels []string) error {
 	}
 
 	return nil
+}
+
+func additionalVolumeForm(volume *VMAdditionalVolumeModel) (string, error) {
+	if volume == nil {
+		return "", nil
+	}
+	if volume.ID.IsNull() || volume.ID.IsUnknown() || volume.ID.ValueString() == "" {
+		id, err := newClientUUID()
+		if err != nil {
+			return "", err
+		}
+		volume.ID = types.StringValue(id)
+	}
+	raw, err := json.Marshal(struct {
+		VolumeTypeID int64  `json:"volume_type_id"`
+		VolumeSize   int64  `json:"volume_size"`
+		MountPath    string `json:"mount_path"`
+		Filesystem   string `json:"filesystem"`
+		ID           string `json:"id"`
+	}{
+		VolumeTypeID: volume.VolumeTypeID.ValueInt64(),
+		VolumeSize:   volume.VolumeSize.ValueInt64(),
+		MountPath:    volume.MountPath.ValueString(),
+		Filesystem:   volume.Filesystem.ValueString(),
+		ID:           volume.ID.ValueString(),
+	})
+	if err != nil {
+		return "", err
+	}
+	return string(raw), nil
+}
+
+func newClientUUID() (string, error) {
+	var b [16]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return "", fmt.Errorf("unable to generate additional volume id: %w", err)
+	}
+	b[6] = (b[6] & 0x0f) | 0x40
+	b[8] = (b[8] & 0x3f) | 0x80
+	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:]), nil
 }

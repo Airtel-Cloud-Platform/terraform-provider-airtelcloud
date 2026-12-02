@@ -1,12 +1,8 @@
 ---
-
 page_title: "airtelcloud_lb_service Resource - Airtel Cloud"
-
-subcategory: "Load Balancer"
-
+subcategory: "Networking"
 description: |-
-Manages an Airtel Cloud load balancer service.
-
+  Manages an Airtel Cloud load balancer service.
 ---
 
 **# airtelcloud_lb_service (Resource)**

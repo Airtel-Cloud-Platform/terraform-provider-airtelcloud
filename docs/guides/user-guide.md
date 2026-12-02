@@ -464,9 +464,10 @@ resource "airtelcloud_vm" "web1_keypair" {
 | `admin_password` | String | No | Login password (`linux` only, sensitive). Must be set with `admin_username`. Mutually exclusive with `keypair_id` / `keypair_name`. Forces new resource. |
 | `user_data` | String | No | Cloud-init user data script. Forces new resource. |
 | `availability_zone` | String | No | Availability zone (e.g., `S1`). Forces new resource. |
-| `disk_size` | Int64 | No | Root disk size in GB. Default: `20`. Forces new resource. |
-| `boot_from_volume` | Bool | No | Boot from volume. Default: `true`. Forces new resource. |
-| `volume_type_id` | String | No | Volume type ID for the boot disk. |
+| `disk_size` | Int64 | No | Root disk size in GB. In zone N1, use 100 or more, in steps of 5. Default: `20`. |
+| `boot_from_volume` | Bool | No | Keep `true` so the VM starts from the root disk. Default: `true`. |
+| `volume_type_id` | String | No | Root disk type. In zone N1 use `"33"`. |
+| `additional_volume` | Block | No | One extra disk for your files. In zone N1 set `volume_type_id` to `31` Base, `3` Standard, `1` High, `45` Ultra, or `50` Extreme. Also set `volume_size` (at least 50), `mount_path` (a folder such as `/data`), and `filesystem` (`xfs`). |
 | `description` | String | No | Instance description. |
 | `enable_backup` | Bool | No | Enable backup. Default: `false`. |
 | `protection_plan` | String | No | Protection plan UUID/id (if backup enabled). Pass `protection_plan_id`. Name-based `protection_plan` input is in pipeline. |
@@ -636,7 +637,7 @@ terraform import airtelcloud_storage_bucket.private_bucket <bucket-name>
 
 ### airtelcloud_volume
 
-Manages a block storage volume. Attach with `compute_name`. Changing `compute_name` moves the attachment. `type` is the console tier: `Base`, `Standard`, or `High Performance`.
+Manages a block storage volume. Attach with `compute_name`. Changing `compute_name` moves the attachment. `type` is the console label, such as `Base Performance`, `Standard Performance`, `Ultra Performance`, or `Extreme performance`.
 
 #### Example Usage
 
@@ -644,7 +645,7 @@ Manages a block storage volume. Attach with `compute_name`. Changing `compute_na
 resource "airtelcloud_volume" "data_volume" {
   name              = "storage-volume"
   size              = 50
-  type              = "Standard"
+  type              = "Standard Performance"
   availability_zone = "S1"
   vpc_name          = "copper-vpc1"
   subnet_name       = "asg-vip-demo"
@@ -661,7 +662,7 @@ resource "airtelcloud_volume" "data_volume" {
 | `name` | String | Yes | Volume name. |
 | `size` | Int64 | Yes | Size in GB, from 50 to 4095. Can increase later. Cannot shrink. |
 | `availability_zone` | String | Yes | Availability zone. |
-| `type` | String | Yes | Console tier: `Base`, `Standard`, or `High Performance`. |
+| `type` | String | Yes | Console label, such as `Base Performance`, `Standard Performance`, `Ultra Performance`, or `Extreme performance`. |
 | `vpc_name` | String | Yes | VPC name. Resolved internally to an ID. Forces new resource. |
 | `subnet_name` | String | Yes | Subnet name. Resolved internally to an ID. Forces new resource. |
 | `compute_name` | String | No | VM instance name to attach to. Omit to leave unattached. |

@@ -3,6 +3,7 @@ page_title: "airtelcloud_protection Resource - Airtel Cloud"
 subcategory: "Backup"
 description: |-
   Manages an Airtel Cloud backup protection policy for a VM.
+---
 
 # airtelcloud_protection (Resource)
 
