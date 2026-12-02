@@ -68,7 +68,7 @@ func (r *VPCResource) Schema(ctx context.Context, req resource.SchemaRequest, re
 				Required:            true,
 			},
 			"cidr_block": schema.StringAttribute{
-				MarkdownDescription: "The CIDR block for the VPC.",
+				MarkdownDescription: "IPv4 CIDR for the VPC, such as `10.29.0.0/16`. Sent to the API as `ipv4AddressSpace`.",
 				Required:            true,
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),

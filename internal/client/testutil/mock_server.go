@@ -486,8 +486,8 @@ func (ms *MockServer) listVPCsHandler(w http.ResponseWriter, r *http.Request) {
 	response := `{
 		"count": 2,
 		"items": [
-			{"networkId": "vpc-1", "name": "vpc-default", "cidr_block": "10.0.0.0/16"},
-			{"networkId": "vpc-2", "name": "vpc-custom", "cidr_block": "172.16.0.0/16"}
+			{"networkId": "vpc-1", "name": "vpc-default", "ipv4AddressSpace": "10.0.0.0/16"},
+			{"networkId": "vpc-2", "name": "vpc-custom", "ipv4AddressSpace": "172.16.0.0/16"}
 		]
 	}`
 	if _, err := w.Write([]byte(response)); err != nil {

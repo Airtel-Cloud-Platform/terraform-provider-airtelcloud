@@ -36,7 +36,7 @@ func MapToTags(m map[string]string) []Tag {
 type VPC struct {
 	ID                 string    `json:"networkId"`
 	Name               string    `json:"name"`
-	CIDRBlock          string    `json:"cidr_block"`
+	CIDRBlock          string    `json:"ipv4AddressSpace"`
 	State              string    `json:"state"`
 	EnableDNSHostnames bool      `json:"enable_dns_hostnames"`
 	EnableDNSSupport   bool      `json:"enable_dns_support"`
@@ -49,7 +49,7 @@ type VPC struct {
 // CreateVPCRequest represents the request to create a VPC
 type CreateVPCRequest struct {
 	Name               string `json:"name"`
-	CIDRBlock          string `json:"cidr_block"`
+	CIDRBlock          string `json:"ipv4AddressSpace"`
 	EnableDNSHostnames bool   `json:"enable_dns_hostnames,omitempty"`
 	EnableDNSSupport   bool   `json:"enable_dns_support,omitempty"`
 	Tags               []Tag  `json:"tags,omitempty"`
