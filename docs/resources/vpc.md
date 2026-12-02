@@ -30,7 +30,7 @@ resource "airtelcloud_vpc" "main" {
 ### Required
 
 - `name` (String) - The name of the VPC.
-- `cidr_block` (String) - The CIDR block for the VPC (e.g., `10.0.0.0/16`).
+- `cidr_block` (String) - IPv4 CIDR for the VPC, such as `10.29.0.0/16`. The provider sends this as `ipv4AddressSpace`. An address the API cannot read is rejected as an invalid IPv4 or IPv6 value.
 
 ### Optional
 
