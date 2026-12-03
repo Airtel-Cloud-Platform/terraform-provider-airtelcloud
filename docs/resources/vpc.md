@@ -9,6 +9,8 @@ description: |-
 
 Manages an Airtel Cloud Virtual Private Cloud (VPC).
 
+Set `region` on the provider to the same place as the API endpoint, such as `south` for `https://south.cloud.airtel.in`. The provider sends that value with the VPC. If the region is missing, creation fails with "No VNI found for given region".
+
 ## Example Usage
 
 ```terraform
