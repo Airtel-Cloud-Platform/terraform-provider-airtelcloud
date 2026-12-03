@@ -3,6 +3,7 @@ package provider
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
@@ -153,9 +154,19 @@ func (r *VPCResource) Create(ctx context.Context, req resource.CreateRequest, re
 		tags = models.MapToTags(tagsMap)
 	}
 
+	region := strings.TrimSpace(r.client.Region)
+	if region == "" {
+		resp.Diagnostics.AddError(
+			"Missing region",
+			"Set the provider region to the same place as the API endpoint, such as \"south\" or \"north\". VPC creation looks up a network VNI for that region.",
+		)
+		return
+	}
+
 	createReq := &models.CreateVPCRequest{
 		Name:               data.Name.ValueString(),
 		CIDRBlock:          data.CIDRBlock.ValueString(),
+		Region:             region,
 		EnableDNSHostnames: data.EnableDNSHostnames.ValueBool(),
 		EnableDNSSupport:   data.EnableDNSSupport.ValueBool(),
 		Tags:               tags,
@@ -164,6 +175,10 @@ func (r *VPCResource) Create(ctx context.Context, req resource.CreateRequest, re
 	vpc, err := r.client.CreateVPCWithTimeout(ctx, createReq, createTimeout)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to create VPC, got error: %s", err))
+		return
+	}
+	if vpc == nil || vpc.ID == "" {
+		resp.Diagnostics.AddError("Client Error", "VPC create returned no network id")
 		return
 	}
 

@@ -38,9 +38,10 @@ type VPC struct {
 	Name               string    `json:"name"`
 	CIDRBlock          string    `json:"ipv4AddressSpace"`
 	State              string    `json:"state"`
+	ErrorMessage       string    `json:"errorMessage,omitempty"`
 	EnableDNSHostnames bool      `json:"enable_dns_hostnames"`
 	EnableDNSSupport   bool      `json:"enable_dns_support"`
-	IsDefault          bool      `json:"is_default"`
+	IsDefault          bool      `json:"isDefaultNetwork"`
 	Tags               []Tag     `json:"tags,omitempty"`
 	CreatedAt          time.Time `json:"created_at"`
 	UpdatedAt          time.Time `json:"updated_at"`
@@ -50,6 +51,7 @@ type VPC struct {
 type CreateVPCRequest struct {
 	Name               string `json:"name"`
 	CIDRBlock          string `json:"ipv4AddressSpace"`
+	Region             string `json:"region,omitempty"`
 	EnableDNSHostnames bool   `json:"enable_dns_hostnames,omitempty"`
 	EnableDNSSupport   bool   `json:"enable_dns_support,omitempty"`
 	Tags               []Tag  `json:"tags,omitempty"`
