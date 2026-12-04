@@ -14,7 +14,7 @@ Creates a subnet in a VPC. Set `vpc_name` to the VPC name. The provider looks up
 | Name | `name` | Yes |
 | Description | `description` | No |
 | Subnet Sub Role | `subnet_sub_role` | Yes |
-| Availability Zone | `availability_zone` | Yes |
+| Availability Zone | `availability_zone` | Yes for `Private` and `Zonal VIP`; omit for `Regional VIP` |
 | IPv4 CIDR | `ipv4_address_space` | Yes |
 | Labels | `labels` | No |
 
@@ -63,12 +63,13 @@ resource "airtelcloud_subnet" "zonal_vip" {
 
 ### Regional VIP subnet
 
+Regional VIP subnets span the provider `region` rather than a single zone. Omit `availability_zone`.
+
 ```terraform
 resource "airtelcloud_subnet" "regional_vip" {
   vpc_name           = "app-vpc"
   name               = "app-regional-vip"
   subnet_sub_role    = "Regional VIP"
-  availability_zone  = "S1"
   ipv4_address_space = "10.1.21.0/24"
 }
 ```
@@ -90,11 +91,11 @@ Create waits until the subnet state is `Allocated`. Delete waits until the subne
 - `vpc_name` (String) - VPC name. The provider looks up the VPC ID. Changing it creates a new subnet.
 - `name` (String) - Subnet name. Changing it creates a new subnet.
 - `subnet_sub_role` (String) - `Private`, `Zonal VIP`, or `Regional VIP`. Changing it creates a new subnet.
-- `availability_zone` (String) - Zone shown in the console, such as `S1`. Changing it creates a new subnet.
 - `ipv4_address_space` (String) - IPv4 CIDR, such as `10.1.14.0/24`. Changing it creates a new subnet.
 
 ### Optional
 
+- `availability_zone` (String) - Zone shown in the console, such as `S1`. Required for `Private` and `Zonal VIP` subnets; omit for `Regional VIP`. Changing it creates a new subnet.
 - `description` (String) - Description. You can change this later.
 - `labels` (List of String) - Labels sent at create.
 

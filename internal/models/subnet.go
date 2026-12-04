@@ -48,6 +48,10 @@ type CreateSubnetRequest struct {
 	AvailabilityZone string   `json:"az,omitempty"`
 	IPv4AddressSpace string   `json:"ipv4AddressSpace"`
 	SubnetSubRole    string   `json:"subnetSubRole,omitempty"`
+	SubnetRole       string   `json:"subnetRole,omitempty"`
+	DeploymentType   string   `json:"deploymentType,omitempty"`
+	IsOnboarded      *bool    `json:"isOnboarded,omitempty"`
+	Region           string   `json:"region,omitempty"`
 	Labels           []string `json:"labels,omitempty"`
 }
 

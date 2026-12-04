@@ -25,16 +25,24 @@ import (
 // Ensure provider defined types fully satisfy framework interfaces.
 var _ resource.Resource = &SubnetResource{}
 var _ resource.ResourceWithImportState = &SubnetResource{}
+var _ resource.ResourceWithValidateConfig = &SubnetResource{}
 
 func NewSubnetResource() resource.Resource {
 	return &SubnetResource{}
 }
 
-// Console subnet roles. The provider sends the selected label as subnetSubRole.
+// Console subnet roles accepted in Terraform.
 const (
 	subnetSubRolePrivate     = "Private"
 	subnetSubRoleZonalVIP    = "Zonal VIP"
 	subnetSubRoleRegionalVIP = "Regional VIP"
+)
+
+// API subnetSubRole values used by network-manager.
+const (
+	apiSubnetSubRolePrivate     = "Private"
+	apiSubnetSubRoleZonalVIP    = "Vip"
+	apiSubnetSubRoleRegionalVIP = "Regional_vip"
 )
 
 // SubnetResource defines the resource implementation.
@@ -102,8 +110,8 @@ func (r *SubnetResource) Schema(ctx context.Context, req resource.SchemaRequest,
 				Optional:            true,
 			},
 			"availability_zone": schema.StringAttribute{
-				MarkdownDescription: "Availability zone from the console, such as `S1` or `S2`. Changing it creates a new subnet.",
-				Required:            true,
+				MarkdownDescription: "Availability zone from the console, such as `S1` or `S2`. Required for `Private` and `Zonal VIP` subnets; omit for `Regional VIP` subnets. Changing it creates a new subnet.",
+				Optional:            true,
 				Validators: []validator.String{
 					stringvalidator.LengthAtLeast(1),
 				},
@@ -186,6 +194,37 @@ func (r *SubnetResource) Configure(ctx context.Context, req resource.ConfigureRe
 	r.client = client
 }
 
+func (r *SubnetResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
+	var data SubnetResourceModel
+	resp.Diagnostics.Append(req.Config.Get(ctx, &data)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	if data.SubnetSubRole.IsNull() || data.SubnetSubRole.IsUnknown() || data.AvailabilityZone.IsUnknown() {
+		return
+	}
+
+	hasAZ := !data.AvailabilityZone.IsNull() && strings.TrimSpace(data.AvailabilityZone.ValueString()) != ""
+	switch data.SubnetSubRole.ValueString() {
+	case subnetSubRoleRegionalVIP:
+		if hasAZ {
+			resp.Diagnostics.AddAttributeError(
+				path.Root("availability_zone"),
+				"Availability Zone Not Allowed for Regional VIP",
+				"Omit availability_zone when subnet_sub_role is \"Regional VIP\". Regional VIP subnets span the provider region.",
+			)
+		}
+	case subnetSubRolePrivate, subnetSubRoleZonalVIP:
+		if !hasAZ {
+			resp.Diagnostics.AddAttributeError(
+				path.Root("availability_zone"),
+				"Missing Availability Zone",
+				"availability_zone is required when subnet_sub_role is \"Private\" or \"Zonal VIP\".",
+			)
+		}
+	}
+}
+
 func (r *SubnetResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var data SubnetResourceModel
 
@@ -211,14 +250,15 @@ func (r *SubnetResource) Create(ctx context.Context, req resource.CreateRequest,
 		}
 	}
 
-	createReq := &models.CreateSubnetRequest{
-		Name:             data.Name.ValueString(),
-		Description:      data.Description.ValueString(),
-		AvailabilityZone: data.AvailabilityZone.ValueString(),
-		IPv4AddressSpace: data.IPv4AddressSpace.ValueString(),
-		SubnetSubRole:    data.SubnetSubRole.ValueString(),
-		Labels:           labels,
+	if data.SubnetSubRole.ValueString() == subnetSubRoleRegionalVIP && strings.TrimSpace(r.client.Region) == "" {
+		resp.Diagnostics.AddError(
+			"Missing region",
+			"Set the provider region (such as \"south\" or \"north\") when creating a Regional VIP subnet.",
+		)
+		return
 	}
+
+	createReq := buildCreateSubnetRequest(data, labels, r.client.Region)
 
 	networkID, networkDiags := r.resolveVPCID(ctx, data.VPCName.ValueString())
 	resp.Diagnostics.Append(networkDiags...)
@@ -368,9 +408,13 @@ func mapSubnetToModel(ctx context.Context, subnet *models.Subnet, data *SubnetRe
 	} else if data.Description.IsNull() {
 		data.Description = types.StringNull()
 	}
-	data.AvailabilityZone = types.StringValue(subnet.AvailabilityZone)
+	if subnet.AvailabilityZone != "" {
+		data.AvailabilityZone = types.StringValue(subnet.AvailabilityZone)
+	} else {
+		data.AvailabilityZone = types.StringNull()
+	}
 	data.IPv4AddressSpace = types.StringValue(subnet.IPv4AddressSpace)
-	data.SubnetSubRole = types.StringValue(subnet.SubnetSubRole)
+	data.SubnetSubRole = types.StringValue(terraformSubnetSubRole(subnet.SubnetSubRole, subnet.AvailabilityZone))
 	data.Region = types.StringValue(subnet.Region)
 	// Computed fields
 	data.State = types.StringValue(subnet.State)
@@ -385,5 +429,56 @@ func mapSubnetToModel(ctx context.Context, subnet *models.Subnet, data *SubnetRe
 		data.Labels = labelsValue
 	} else {
 		data.Labels = types.ListNull(types.StringType)
+	}
+}
+
+func buildCreateSubnetRequest(data SubnetResourceModel, labels []string, region string) *models.CreateSubnetRequest {
+	role := data.SubnetSubRole.ValueString()
+	req := &models.CreateSubnetRequest{
+		Name:             data.Name.ValueString(),
+		Description:      data.Description.ValueString(),
+		IPv4AddressSpace: data.IPv4AddressSpace.ValueString(),
+		SubnetSubRole:    apiSubnetSubRole(role),
+		Labels:           labels,
+	}
+	if role == subnetSubRoleRegionalVIP {
+		isOnboarded := true
+		req.SubnetRole = "Tenant"
+		req.DeploymentType = "Dynamic"
+		req.IsOnboarded = &isOnboarded
+		req.Region = strings.TrimSpace(region)
+	} else {
+		req.AvailabilityZone = data.AvailabilityZone.ValueString()
+	}
+	return req
+}
+
+func apiSubnetSubRole(tfRole string) string {
+	switch tfRole {
+	case subnetSubRolePrivate:
+		return apiSubnetSubRolePrivate
+	case subnetSubRoleZonalVIP:
+		return apiSubnetSubRoleZonalVIP
+	case subnetSubRoleRegionalVIP:
+		return apiSubnetSubRoleRegionalVIP
+	default:
+		return tfRole
+	}
+}
+
+func terraformSubnetSubRole(apiRole, az string) string {
+	trimmed := strings.TrimSpace(apiRole)
+	switch {
+	case strings.EqualFold(trimmed, apiSubnetSubRolePrivate):
+		return subnetSubRolePrivate
+	case strings.EqualFold(trimmed, apiSubnetSubRoleRegionalVIP), strings.EqualFold(trimmed, subnetSubRoleRegionalVIP):
+		return subnetSubRoleRegionalVIP
+	case strings.EqualFold(trimmed, apiSubnetSubRoleZonalVIP), strings.EqualFold(trimmed, subnetSubRoleZonalVIP):
+		if strings.TrimSpace(az) == "" {
+			return subnetSubRoleRegionalVIP
+		}
+		return subnetSubRoleZonalVIP
+	default:
+		return trimmed
 	}
 }
