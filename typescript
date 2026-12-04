@@ -1,0 +1,768 @@
+Script started on Fri Dec  4 12:59:27 2026
+[1m[7m%[27m[1m[0m                                                                                    [0m[27m[24m[JB0339163@LTB0339163-MAC terraform-provider-airtelcloud % [K[?2004hccd sr cripts[1m/[0m[0m/update-version.sh[1m [0m[Kh[0m v [K[A[83C[K[1B[K[A[83C                       c  ../SC  scripts[1m/[0m[0m/update-version.sh[1m [0m[K[0m 2.0.6[?2004l
+
+===============================================
+ Airtel Cloud Terraform Provider
+ Version Update Utility
+===============================================
+ Target Version : 2.0.6
+
+Updating Terraform examples...
+  ✓ examples/complete/main.tf
+  ✓ examples/resources/storage_access_key/resource.tf
+  ✓ examples/resources/baremetal_storage/resource.tf
+  ✓ examples/resources/vpc_peering/resource.tf
+  ✓ examples/resources/security_group_rule/resource.tf
+  ✓ examples/resources/mariadb/resource.tf
+  ✓ examples/resources/security_group/resource.tf
+  ✓ examples/resources/alert/resource.tf
+  ✓ examples/resources/lb_virtual_server/resource.tf
+  ✓ examples/resources/file_storage/resource.tf
+  ✓ examples/resources/baremetal/resource.tf
+  ✓ examples/resources/public_ip/resource.tf
+  ✓ examples/resources/lb_service/resource.tf
+  ✓ examples/resources/dns_record/resource.tf
+  ✓ examples/resources/lb_vip/resource.tf
+  ✓ examples/resources/public_ip_policy_rule/resource.tf
+  ✓ examples/resources/vm/resource.tf
+  ✓ examples/resources/postgres/resource.tf
+  ✓ examples/resources/protection/resource.tf
+  ✓ examples/resources/asg/resource.tf
+  ✓ examples/resources/lb_certificate/resource.tf
+  ✓ examples/resources/vpc/resource.tf
+  ✓ examples/resources/storage_bucket/resource.tf
+  ✓ examples/resources/windows_vm_public_ip_policy_backup/main.tf
+  ✓ examples/resources/kubernetes/resource.tf
+  ✓ examples/resources/compute_snapshot/resource.tf
+  ✓ examples/resources/subnet/resource.tf
+  ✓ examples/resources/volume/resource.tf
+  ✓ examples/resources/dns_zone/resource.tf
+  ✓ examples/resources/mssql/resource.tf
+  ✓ examples/resources/public_ip_attachment/resource.tf
+  ✓ examples/resources/protection_plan/resource.tf
+  ✓ examples/resources/file_storage_export_path/resource.tf
+  ✓ examples/provider/provider.tf
+  ✓ examples/import/main.tf
+
+Updating Markdown documentation...
+  ✓ ./AUTHENTICATION.md
+  ✓ ./.cursor/skills/terraform-module-provider-alignment/SKILLS.md
+  ✓ ./SECURITY-PIPELINE.md
+  ✓ ./PROJECT_INDEX.md
+  ✓ ./docs/resources/file_storage.md
+  ✓ ./docs/resources/kubernetes.md
+  ✓ ./docs/resources/lb_virtual_server.md
+  ✓ ./docs/resources/postgres.md
+  ✓ ./docs/resources/mariadb.md
+  ✓ ./docs/resources/volume.md
+  ✓ ./docs/resources/dns_record.md
+  ✓ ./docs/resources/protection.md
+  ✓ ./docs/resources/alert.md
+  ✓ ./docs/resources/vpc_peering.md
+  ✓ ./docs/resources/asg.md
+  ✓ ./docs/resources/public_ip_policy_rule.md
+  ✓ ./docs/resources/security_group_rule.md
+  ✓ ./docs/resources/lb_certificate.md
+  ✓ ./docs/resources/security_group.md
+  ✓ ./docs/resources/compute_snapshot.md
+  ✓ ./docs/resources/baremetal_storage.md
+  ✓ ./docs/resources/mssql.md
+  ✓ ./docs/resources/storage_access_key.md
+  ✓ ./docs/resources/lb_vip.md
+  ✓ ./docs/resources/vpc.md
+  ✓ ./docs/resources/subnet.md
+  ✓ ./docs/resources/dns_zone.md
+  ✓ ./docs/resources/file_storage_export_path.md
+  ✓ ./docs/resources/public_ip_attachment.md
+  ✓ ./docs/resources/storage_bucket.md
+  ✓ ./docs/resources/public_ip.md
+  ✓ ./docs/resources/protection_plan.md
+  ✓ ./docs/resources/vm.md
+  ✓ ./docs/resources/lb_service.md
+  ✓ ./docs/resources/baremetal.md
+  ✓ ./docs/index.md
+  ✓ ./docs/guides/getting-started.md
+  ✓ ./docs/guides/user-guide.md
+  ✓ ./README.md
+  ✓ ./DEVELOPER_GUIDE.md
+  ✓ ./DEBUG_LOGGING.md
+  ✓ ./.tmp/asg-realmodule-test/.terraform/modules/basic/README.md
+  ✓ ./.tmp/asg-realmodule-test/.terraform/modules/basic/examples/complete/README.md
+  ✓ ./.tmp/asg-realmodule-test/.terraform/modules/basic/examples/basic/README.md
+  ✓ ./.tmp/asg-realmodule-test/.terraform/modules/lb_old/README.md
+  ✓ ./.tmp/asg-realmodule-test/.terraform/modules/lb_old/examples/complete/README.md
+  ✓ ./.tmp/asg-realmodule-test/.terraform/modules/lb_old/examples/basic/README.md
+  ✓ ./.tmp/file-storage-tf-test/.terraform/providers/registry.terraform.io/airtel-cloud-platform/airtelcloud/2.0.2/darwin_arm64/README.md
+  ✓ ./.tmp/public-ip-3-policy/.terraform/providers/registry.terraform.io/airtel-cloud-platform/airtelcloud/1.2.5/darwin_arm64/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/disk_too_small/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/disk_too_small/examples/complete/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/disk_too_small/examples/basic/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/hc_interval_zero/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/hc_interval_zero/examples/complete/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/hc_interval_zero/examples/basic/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/lb_both_styles/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/lb_both_styles/examples/complete/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/lb_both_styles/examples/basic/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/down_without_up/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/down_without_up/examples/complete/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/down_without_up/examples/basic/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/bad_timeout_dur/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/bad_timeout_dur/examples/complete/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/bad_timeout_dur/examples/basic/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/old_hc_zero/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/old_hc_zero/examples/complete/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/old_hc_zero/examples/basic/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/lb_name_only/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/lb_name_only/examples/complete/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/lb_name_only/examples/basic/README.md
+  ✓ ./.tmp/public-ip-2-attach/.terraform/providers/registry.terraform.io/airtel-cloud-platform/airtelcloud/1.2.5/darwin_arm64/README.md
+  ✓ ./.tmp/resource-feedback.md
+  ✓ ./AGENTS.md
+  ✓ ./CLAUDE.md
+
+===============================================
+ Version update completed successfully.
+===============================================
+
+Modified files:
+[?1h=AUTHENTICATION.md[m
+PROJECT_INDEX.md[m
+README.md[m
+docs/guides/getting-started.md[m
+docs/guides/user-guide.md[m
+docs/index.md[m
+examples/complete/main.tf[m
+examples/import/main.tf[m
+examples/resources/alert/resource.tf[m
+examples/resources/asg/resource.tf[m
+examples/resources/baremetal/resource.tf[m
+examples/resources/baremetal_storage/resource.tf[m
+examples/resources/compute_snapshot/resource.tf[m
+examples/resources/dns_record/resource.tf[m
+examples/resources/dns_zone/resource.tf[m
+:[K[Kexamples/resources/file_storage/resource.tf[m
+:[K[Kexamples/resources/file_storage_export_path/resource.tf[m
+:[K[Kexamples/resources/kubernetes/resource.tf[m
+:[K[Kexamples/resources/lb_certificate/resource.tf[m
+:[K[Kexamples/resources/lb_service/resource.tf[m
+:[K[Kexamples/resources/lb_vip/resource.tf[m
+:[K[Kexamples/resources/lb_virtual_server/resource.tf[m
+:[K[Kexamples/resources/mariadb/resource.tf[m
+:[K[Kexamples/resources/mssql/resource.tf[m
+:[K[Kexamples/resources/postgres/resource.tf[m
+:[K[Kexamples/resources/protection/resource.tf[m
+:[K[Kexamples/resources/protection_plan/resource.tf[m
+:[K[Kexamples/resources/public_ip/resource.tf[m
+:[K[Kexamples/resources/public_ip_attachment/resource.tf[m
+:[K[Kexamples/resources/public_ip_policy_rule/resource.tf[m
+:[K[Kexamples/resources/security_group/resource.tf[m
+:[K[Kexamples/resources/security_group_rule/resource.tf[m
+:[K[Kexamples/resources/storage_bucket/resource.tf[m
+:[K[Kexamples/resources/subnet/resource.tf[m
+:[K[Kexamples/resources/vm/resource.tf[m
+:[K[Kexamples/resources/volume/resource.tf[m
+:[K[Kexamples/resources/vpc/resource.tf[m
+:[K[Kexamples/resources/vpc_peering/resource.tf[m
+:[K[Kexamples/resources/windows_vm_public_ip_policy_backup/main.tf[m
+:[K[K[K[7m(END)[27m[K[K[K[7m(END)[27m[K[K[K[7m(END)[27m[K[K[K[7m(END)[27m[K[K[K[7m(END)[27m[K[K[K[7m(END)[27m[K[K[K[7m(END)[27m[K[K[K[7m(END)[27m[K[K[K[7m(END)[27m[K[K[K[7m(END)[27m[K[K[K[7m(END)[27m[K[K[?1l>
+zsh: suspended  ./scripts/update-version.sh 2.0.6
+[1m[7m%[27m[1m[0m                                                                                    [0m[27m[24m[JB0339163@LTB0339163-MAC terraform-provider-airtelcloud % [K[?2004hggit push[?2004l
+Everything up-to-date
+[1m[7m%[27m[1m[0m                                                                                    [0m[27m[24m[JB0339163@LTB0339163-MAC terraform-provider-airtelcloud % [K[?2004hggit  g  ../sc  .  ggit status[?2004l
+On branch main
+Your branch is up to date with 'origin/main'.
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	[31mmodified:   AUTHENTICATION.md[m
+	[31mmodified:   PROJECT_INDEX.md[m
+	[31mmodified:   README.md[m
+	[31mmodified:   docs/guides/getting-started.md[m
+	[31mmodified:   docs/guides/user-guide.md[m
+	[31mmodified:   docs/index.md[m
+	[31mmodified:   examples/complete/main.tf[m
+	[31mmodified:   examples/import/main.tf[m
+	[31mmodified:   examples/resources/alert/resource.tf[m
+	[31mmodified:   examples/resources/asg/resource.tf[m
+	[31mmodified:   examples/resources/baremetal/resource.tf[m
+	[31mmodified:   examples/resources/baremetal_storage/resource.tf[m
+	[31mmodified:   examples/resources/compute_snapshot/resource.tf[m
+	[31mmodified:   examples/resources/dns_record/resource.tf[m
+	[31mmodified:   examples/resources/dns_zone/resource.tf[m
+	[31mmodified:   examples/resources/file_storage/resource.tf[m
+	[31mmodified:   examples/resources/file_storage_export_path/resource.tf[m
+	[31mmodified:   examples/resources/kubernetes/resource.tf[m
+	[31mmodified:   examples/resources/lb_certificate/resource.tf[m
+	[31mmodified:   examples/resources/lb_service/resource.tf[m
+	[31mmodified:   examples/resources/lb_vip/resource.tf[m
+	[31mmodified:   examples/resources/lb_virtual_server/resource.tf[m
+	[31mmodified:   examples/resources/mariadb/resource.tf[m
+	[31mmodified:   examples/resources/mssql/resource.tf[m
+	[31mmodified:   examples/resources/postgres/resource.tf[m
+	[31mmodified:   examples/resources/protection/resource.tf[m
+	[31mmodified:   examples/resources/protection_plan/resource.tf[m
+	[31mmodified:   examples/resources/public_ip/resource.tf[m
+	[31mmodified:   examples/resources/public_ip_attachment/resource.tf[m
+	[31mmodified:   examples/resources/public_ip_policy_rule/resource.tf[m
+	[31mmodified:   examples/resources/security_group/resource.tf[m
+	[31mmodified:   examples/resources/security_group_rule/resource.tf[m
+	[31mmodified:   examples/resources/storage_bucket/resource.tf[m
+	[31mmodified:   examples/resources/subnet/resource.tf[m
+	[31mmodified:   examples/resources/vm/resource.tf[m
+	[31mmodified:   examples/resources/volume/resource.tf[m
+	[31mmodified:   examples/resources/vpc/resource.tf[m
+	[31mmodified:   examples/resources/vpc_peering/resource.tf[m
+	[31mmodified:   examples/resources/windows_vm_public_ip_policy_backup/main.tf[m
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	[31mtypescript[m
+
+no changes added to commit (use "git add" and/or "git commit -a")
+[1m[7m%[27m[1m[0m                                                                                    [0m[27m[24m[JB0339163@LTB0339163-MAC terraform-provider-airtelcloud % [K[?2004hgit statuspush  [8D./scripts/update-version.sh 2.0.6[K[K5[?2004l
+
+===============================================
+ Airtel Cloud Terraform Provider
+ Version Update Utility
+===============================================
+ Target Version : 2.0.5
+
+Updating Terraform examples...
+  ✓ examples/complete/main.tf
+  ✓ examples/resources/storage_access_key/resource.tf
+  ✓ examples/resources/baremetal_storage/resource.tf
+  ✓ examples/resources/vpc_peering/resource.tf
+  ✓ examples/resources/security_group_rule/resource.tf
+  ✓ examples/resources/mariadb/resource.tf
+  ✓ examples/resources/security_group/resource.tf
+  ✓ examples/resources/alert/resource.tf
+  ✓ examples/resources/lb_virtual_server/resource.tf
+  ✓ examples/resources/file_storage/resource.tf
+  ✓ examples/resources/baremetal/resource.tf
+  ✓ examples/resources/public_ip/resource.tf
+  ✓ examples/resources/lb_service/resource.tf
+  ✓ examples/resources/dns_record/resource.tf
+  ✓ examples/resources/lb_vip/resource.tf
+  ✓ examples/resources/public_ip_policy_rule/resource.tf
+  ✓ examples/resources/vm/resource.tf
+  ✓ examples/resources/postgres/resource.tf
+  ✓ examples/resources/protection/resource.tf
+  ✓ examples/resources/asg/resource.tf
+  ✓ examples/resources/lb_certificate/resource.tf
+  ✓ examples/resources/vpc/resource.tf
+  ✓ examples/resources/storage_bucket/resource.tf
+  ✓ examples/resources/windows_vm_public_ip_policy_backup/main.tf
+  ✓ examples/resources/kubernetes/resource.tf
+  ✓ examples/resources/compute_snapshot/resource.tf
+  ✓ examples/resources/subnet/resource.tf
+  ✓ examples/resources/volume/resource.tf
+  ✓ examples/resources/dns_zone/resource.tf
+  ✓ examples/resources/mssql/resource.tf
+  ✓ examples/resources/public_ip_attachment/resource.tf
+  ✓ examples/resources/protection_plan/resource.tf
+  ✓ examples/resources/file_storage_export_path/resource.tf
+  ✓ examples/provider/provider.tf
+  ✓ examples/import/main.tf
+
+Updating Markdown documentation...
+  ✓ ./AUTHENTICATION.md
+  ✓ ./.cursor/skills/terraform-module-provider-alignment/SKILLS.md
+  ✓ ./SECURITY-PIPELINE.md
+  ✓ ./PROJECT_INDEX.md
+  ✓ ./docs/resources/file_storage.md
+  ✓ ./docs/resources/kubernetes.md
+  ✓ ./docs/resources/lb_virtual_server.md
+  ✓ ./docs/resources/postgres.md
+  ✓ ./docs/resources/mariadb.md
+  ✓ ./docs/resources/volume.md
+  ✓ ./docs/resources/dns_record.md
+  ✓ ./docs/resources/protection.md
+  ✓ ./docs/resources/alert.md
+  ✓ ./docs/resources/vpc_peering.md
+  ✓ ./docs/resources/asg.md
+  ✓ ./docs/resources/public_ip_policy_rule.md
+  ✓ ./docs/resources/security_group_rule.md
+  ✓ ./docs/resources/lb_certificate.md
+  ✓ ./docs/resources/security_group.md
+  ✓ ./docs/resources/compute_snapshot.md
+  ✓ ./docs/resources/baremetal_storage.md
+  ✓ ./docs/resources/mssql.md
+  ✓ ./docs/resources/storage_access_key.md
+  ✓ ./docs/resources/lb_vip.md
+  ✓ ./docs/resources/vpc.md
+  ✓ ./docs/resources/subnet.md
+  ✓ ./docs/resources/dns_zone.md
+  ✓ ./docs/resources/file_storage_export_path.md
+  ✓ ./docs/resources/public_ip_attachment.md
+  ✓ ./docs/resources/storage_bucket.md
+  ✓ ./docs/resources/public_ip.md
+  ✓ ./docs/resources/protection_plan.md
+  ✓ ./docs/resources/vm.md
+  ✓ ./docs/resources/lb_service.md
+  ✓ ./docs/resources/baremetal.md
+  ✓ ./docs/index.md
+  ✓ ./docs/guides/getting-started.md
+  ✓ ./docs/guides/user-guide.md
+  ✓ ./README.md
+  ✓ ./DEVELOPER_GUIDE.md
+  ✓ ./DEBUG_LOGGING.md
+  ✓ ./.tmp/asg-realmodule-test/.terraform/modules/basic/README.md
+  ✓ ./.tmp/asg-realmodule-test/.terraform/modules/basic/examples/complete/README.md
+  ✓ ./.tmp/asg-realmodule-test/.terraform/modules/basic/examples/basic/README.md
+  ✓ ./.tmp/asg-realmodule-test/.terraform/modules/lb_old/README.md
+  ✓ ./.tmp/asg-realmodule-test/.terraform/modules/lb_old/examples/complete/README.md
+  ✓ ./.tmp/asg-realmodule-test/.terraform/modules/lb_old/examples/basic/README.md
+  ✓ ./.tmp/file-storage-tf-test/.terraform/providers/registry.terraform.io/airtel-cloud-platform/airtelcloud/2.0.2/darwin_arm64/README.md
+  ✓ ./.tmp/public-ip-3-policy/.terraform/providers/registry.terraform.io/airtel-cloud-platform/airtelcloud/1.2.5/darwin_arm64/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/disk_too_small/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/disk_too_small/examples/complete/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/disk_too_small/examples/basic/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/hc_interval_zero/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/hc_interval_zero/examples/complete/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/hc_interval_zero/examples/basic/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/lb_both_styles/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/lb_both_styles/examples/complete/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/lb_both_styles/examples/basic/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/down_without_up/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/down_without_up/examples/complete/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/down_without_up/examples/basic/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/bad_timeout_dur/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/bad_timeout_dur/examples/complete/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/bad_timeout_dur/examples/basic/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/old_hc_zero/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/old_hc_zero/examples/complete/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/old_hc_zero/examples/basic/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/lb_name_only/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/lb_name_only/examples/complete/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/lb_name_only/examples/basic/README.md
+  ✓ ./.tmp/public-ip-2-attach/.terraform/providers/registry.terraform.io/airtel-cloud-platform/airtelcloud/1.2.5/darwin_arm64/README.md
+  ✓ ./.tmp/resource-feedback.md
+  ✓ ./AGENTS.md
+  ✓ ./CLAUDE.md
+
+===============================================
+ Version update completed successfully.
+===============================================
+
+Modified files:
+[?1h=[K[?1l>[1m[7m%[27m[1m[0m                                                                                    [0m[27m[24m[JB0339163@LTB0339163-MAC terraform-provider-airtelcloud % [K[?2004h./scripts/update-version.sh 2.0.5[K[A[51Cgit status[K[1B[K[A[67C[?2004l[1BOn branch main
+Your branch is up to date with 'origin/main'.
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	[31mtypescript[m
+
+nothing added to commit but untracked files present (use "git add" to track)
+[1m[7m%[27m[1m[0m                                                                                    [0m[27m[24m[JB0339163@LTB0339163-MAC terraform-provider-airtelcloud % [K[?2004hc ggit checkout fix/[13Dstatus       checkout fix/subnet-reg [Kiional-vip[?2004l
+Switched to branch 'fix/subnet-regional-vip'
+Your branch is up to date with 'origin/fix/subnet-regional-vip'.
+[1m[7m%[27m[1m[0m                                                                                    [0m[27m[24m[JB0339163@LTB0339163-MAC terraform-provider-airtelcloud % [K[?2004hggit status[?2004l
+On branch fix/subnet-regional-vip
+Your branch is up to date with 'origin/fix/subnet-regional-vip'.
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	[31mtypescript[m
+
+nothing added to commit but untracked files present (use "git add" to track)
+[1m[7m%[27m[1m[0m                                                                                    [0m[27m[24m[JB0339163@LTB0339163-MAC terraform-provider-airtelcloud % [K[?2004h../scripts[1m/[0m[0m/update-version.sh[1m [0m[K[0m 2.0.6[?2004l
+
+===============================================
+ Airtel Cloud Terraform Provider
+ Version Update Utility
+===============================================
+ Target Version : 2.0.6
+
+Updating Terraform examples...
+  ✓ examples/complete/main.tf
+  ✓ examples/resources/storage_access_key/resource.tf
+  ✓ examples/resources/baremetal_storage/resource.tf
+  ✓ examples/resources/vpc_peering/resource.tf
+  ✓ examples/resources/security_group_rule/resource.tf
+  ✓ examples/resources/mariadb/resource.tf
+  ✓ examples/resources/security_group/resource.tf
+  ✓ examples/resources/alert/resource.tf
+  ✓ examples/resources/lb_virtual_server/resource.tf
+  ✓ examples/resources/file_storage/resource.tf
+  ✓ examples/resources/baremetal/resource.tf
+  ✓ examples/resources/public_ip/resource.tf
+  ✓ examples/resources/lb_service/resource.tf
+  ✓ examples/resources/dns_record/resource.tf
+  ✓ examples/resources/lb_vip/resource.tf
+  ✓ examples/resources/public_ip_policy_rule/resource.tf
+  ✓ examples/resources/vm/resource.tf
+  ✓ examples/resources/postgres/resource.tf
+  ✓ examples/resources/protection/resource.tf
+  ✓ examples/resources/asg/resource.tf
+  ✓ examples/resources/lb_certificate/resource.tf
+  ✓ examples/resources/vpc/resource.tf
+  ✓ examples/resources/storage_bucket/resource.tf
+  ✓ examples/resources/windows_vm_public_ip_policy_backup/main.tf
+  ✓ examples/resources/kubernetes/resource.tf
+  ✓ examples/resources/compute_snapshot/resource.tf
+  ✓ examples/resources/subnet/resource.tf
+  ✓ examples/resources/volume/resource.tf
+  ✓ examples/resources/dns_zone/resource.tf
+  ✓ examples/resources/mssql/resource.tf
+  ✓ examples/resources/public_ip_attachment/resource.tf
+  ✓ examples/resources/protection_plan/resource.tf
+  ✓ examples/resources/file_storage_export_path/resource.tf
+  ✓ examples/provider/provider.tf
+  ✓ examples/import/main.tf
+
+Updating Markdown documentation...
+  ✓ ./AUTHENTICATION.md
+  ✓ ./.cursor/skills/terraform-module-provider-alignment/SKILLS.md
+  ✓ ./SECURITY-PIPELINE.md
+  ✓ ./PROJECT_INDEX.md
+  ✓ ./docs/resources/file_storage.md
+  ✓ ./docs/resources/kubernetes.md
+  ✓ ./docs/resources/lb_virtual_server.md
+  ✓ ./docs/resources/postgres.md
+  ✓ ./docs/resources/mariadb.md
+  ✓ ./docs/resources/volume.md
+  ✓ ./docs/resources/dns_record.md
+  ✓ ./docs/resources/protection.md
+  ✓ ./docs/resources/alert.md
+  ✓ ./docs/resources/vpc_peering.md
+  ✓ ./docs/resources/asg.md
+  ✓ ./docs/resources/public_ip_policy_rule.md
+  ✓ ./docs/resources/security_group_rule.md
+  ✓ ./docs/resources/lb_certificate.md
+  ✓ ./docs/resources/security_group.md
+  ✓ ./docs/resources/compute_snapshot.md
+  ✓ ./docs/resources/baremetal_storage.md
+  ✓ ./docs/resources/mssql.md
+  ✓ ./docs/resources/storage_access_key.md
+  ✓ ./docs/resources/lb_vip.md
+  ✓ ./docs/resources/vpc.md
+  ✓ ./docs/resources/subnet.md
+  ✓ ./docs/resources/dns_zone.md
+  ✓ ./docs/resources/file_storage_export_path.md
+  ✓ ./docs/resources/public_ip_attachment.md
+  ✓ ./docs/resources/storage_bucket.md
+  ✓ ./docs/resources/public_ip.md
+  ✓ ./docs/resources/protection_plan.md
+  ✓ ./docs/resources/vm.md
+  ✓ ./docs/resources/lb_service.md
+  ✓ ./docs/resources/baremetal.md
+  ✓ ./docs/index.md
+  ✓ ./docs/guides/getting-started.md
+  ✓ ./docs/guides/user-guide.md
+  ✓ ./README.md
+  ✓ ./DEVELOPER_GUIDE.md
+  ✓ ./DEBUG_LOGGING.md
+  ✓ ./.tmp/asg-realmodule-test/.terraform/modules/basic/README.md
+  ✓ ./.tmp/asg-realmodule-test/.terraform/modules/basic/examples/complete/README.md
+  ✓ ./.tmp/asg-realmodule-test/.terraform/modules/basic/examples/basic/README.md
+  ✓ ./.tmp/asg-realmodule-test/.terraform/modules/lb_old/README.md
+  ✓ ./.tmp/asg-realmodule-test/.terraform/modules/lb_old/examples/complete/README.md
+  ✓ ./.tmp/asg-realmodule-test/.terraform/modules/lb_old/examples/basic/README.md
+  ✓ ./.tmp/file-storage-tf-test/.terraform/providers/registry.terraform.io/airtel-cloud-platform/airtelcloud/2.0.2/darwin_arm64/README.md
+  ✓ ./.tmp/public-ip-3-policy/.terraform/providers/registry.terraform.io/airtel-cloud-platform/airtelcloud/1.2.5/darwin_arm64/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/disk_too_small/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/disk_too_small/examples/complete/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/disk_too_small/examples/basic/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/hc_interval_zero/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/hc_interval_zero/examples/complete/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/hc_interval_zero/examples/basic/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/lb_both_styles/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/lb_both_styles/examples/complete/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/lb_both_styles/examples/basic/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/down_without_up/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/down_without_up/examples/complete/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/down_without_up/examples/basic/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/bad_timeout_dur/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/bad_timeout_dur/examples/complete/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/bad_timeout_dur/examples/basic/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/old_hc_zero/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/old_hc_zero/examples/complete/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/old_hc_zero/examples/basic/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/lb_name_only/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/lb_name_only/examples/complete/README.md
+  ✓ ./.tmp/asg-realmodule-neg/.terraform/modules/lb_name_only/examples/basic/README.md
+  ✓ ./.tmp/public-ip-2-attach/.terraform/providers/registry.terraform.io/airtel-cloud-platform/airtelcloud/1.2.5/darwin_arm64/README.md
+  ✓ ./.tmp/resource-feedback.md
+  ✓ ./AGENTS.md
+  ✓ ./CLAUDE.md
+
+===============================================
+ Version update completed successfully.
+===============================================
+
+Modified files:
+[?1h=AUTHENTICATION.md[m
+PROJECT_INDEX.md[m
+README.md[m
+docs/guides/getting-started.md[m
+docs/guides/user-guide.md[m
+docs/index.md[m
+examples/complete/main.tf[m
+examples/import/main.tf[m
+examples/resources/alert/resource.tf[m
+examples/resources/asg/resource.tf[m
+examples/resources/baremetal/resource.tf[m
+examples/resources/baremetal_storage/resource.tf[m
+examples/resources/compute_snapshot/resource.tf[m
+examples/resources/dns_record/resource.tf[m
+examples/resources/dns_zone/resource.tf[m
+:[K[Kexamples/resources/file_storage/resource.tf[m
+:[K[Kexamples/resources/file_storage_export_path/resource.tf[m
+:[K[Kexamples/resources/kubernetes/resource.tf[m
+:[K[Kexamples/resources/lb_certificate/resource.tf[m
+:[K[Kexamples/resources/lb_service/resource.tf[m
+:[K[Kexamples/resources/lb_vip/resource.tf[m
+:[K[Kexamples/resources/lb_virtual_server/resource.tf[m
+:[K[Kexamples/resources/mariadb/resource.tf[m
+:[K[Kexamples/resources/mssql/resource.tf[m
+:[K[Kexamples/resources/postgres/resource.tf[m
+:[K[Kexamples/resources/protection/resource.tf[m
+:[K[Kexamples/resources/protection_plan/resource.tf[m
+:[K[Kexamples/resources/public_ip/resource.tf[m
+:[K[Kexamples/resources/public_ip_attachment/resource.tf[m
+:[K[Kexamples/resources/public_ip_policy_rule/resource.tf[m
+:[K[Kexamples/resources/security_group/resource.tf[m
+:[K[Kexamples/resources/security_group_rule/resource.tf[m
+:[K[Kexamples/resources/storage_bucket/resource.tf[m
+:[K[Kexamples/resources/subnet/resource.tf[m
+:[K[Kexamples/resources/vm/resource.tf[m
+:[K[Kexamples/resources/volume/resource.tf[m
+:[K[Kexamples/resources/vpc/resource.tf[m
+:[K[Kexamples/resources/vpc_peering/resource.tf[m
+:[K[Kexamples/resources/windows_vm_public_ip_policy_backup/main.tf[m
+:[K[K[K[7m(END)[27m[K[K[K[7m(END)[27m[K[K[K[7m(END)[27m[K[K[K[7m(END)[27m[K[K[K[7m(END)[27m[K[K[K[7m(END)[27m[K[K[K[7m(END)[27m[K[K[K[7m(END)[27m[K[K[K[7m(END)[27m[K[K[?1l>
+zsh: suspended  ./scripts/update-version.sh 2.0.6
+[1m[7m%[27m[1m[0m                                                                                    [0m[27m[24m[JB0339163@LTB0339163-MAC terraform-provider-airtelcloud % [K[?2004hggit push[?2004l
+Everything up-to-date
+[1m[7m%[27m[1m[0m                                                                                    [0m[27m[24m[JB0339163@LTB0339163-MAC terraform-provider-airtelcloud % [K[?2004hggit status[?2004l
+On branch fix/subnet-regional-vip
+Your branch is up to date with 'origin/fix/subnet-regional-vip'.
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	[31mmodified:   AUTHENTICATION.md[m
+	[31mmodified:   PROJECT_INDEX.md[m
+	[31mmodified:   README.md[m
+	[31mmodified:   docs/guides/getting-started.md[m
+	[31mmodified:   docs/guides/user-guide.md[m
+	[31mmodified:   docs/index.md[m
+	[31mmodified:   examples/complete/main.tf[m
+	[31mmodified:   examples/import/main.tf[m
+	[31mmodified:   examples/resources/alert/resource.tf[m
+	[31mmodified:   examples/resources/asg/resource.tf[m
+	[31mmodified:   examples/resources/baremetal/resource.tf[m
+	[31mmodified:   examples/resources/baremetal_storage/resource.tf[m
+	[31mmodified:   examples/resources/compute_snapshot/resource.tf[m
+	[31mmodified:   examples/resources/dns_record/resource.tf[m
+	[31mmodified:   examples/resources/dns_zone/resource.tf[m
+	[31mmodified:   examples/resources/file_storage/resource.tf[m
+	[31mmodified:   examples/resources/file_storage_export_path/resource.tf[m
+	[31mmodified:   examples/resources/kubernetes/resource.tf[m
+	[31mmodified:   examples/resources/lb_certificate/resource.tf[m
+	[31mmodified:   examples/resources/lb_service/resource.tf[m
+	[31mmodified:   examples/resources/lb_vip/resource.tf[m
+	[31mmodified:   examples/resources/lb_virtual_server/resource.tf[m
+	[31mmodified:   examples/resources/mariadb/resource.tf[m
+	[31mmodified:   examples/resources/mssql/resource.tf[m
+	[31mmodified:   examples/resources/postgres/resource.tf[m
+	[31mmodified:   examples/resources/protection/resource.tf[m
+	[31mmodified:   examples/resources/protection_plan/resource.tf[m
+	[31mmodified:   examples/resources/public_ip/resource.tf[m
+	[31mmodified:   examples/resources/public_ip_attachment/resource.tf[m
+	[31mmodified:   examples/resources/public_ip_policy_rule/resource.tf[m
+	[31mmodified:   examples/resources/security_group/resource.tf[m
+	[31mmodified:   examples/resources/security_group_rule/resource.tf[m
+	[31mmodified:   examples/resources/storage_bucket/resource.tf[m
+	[31mmodified:   examples/resources/subnet/resource.tf[m
+	[31mmodified:   examples/resources/vm/resource.tf[m
+	[31mmodified:   examples/resources/volume/resource.tf[m
+	[31mmodified:   examples/resources/vpc/resource.tf[m
+	[31mmodified:   examples/resources/vpc_peering/resource.tf[m
+	[31mmodified:   examples/resources/windows_vm_public_ip_policy_backup/main.tf[m
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	[31mtypescript[m
+
+no changes added to commit (use "git add" and/or "git commit -a")
+[1m[7m%[27m[1m[0m                                                                                    [0m[27m[24m[JB0339163@LTB0339163-MAC terraform-provider-airtelcloud % [K[?2004hggit add .[?2004l
+[1m[7m%[27m[1m[0m                                                                                    [0m[27m[24m[JB0339163@LTB0339163-MAC terraform-provider-airtelcloud % [K[?2004hggit commit -m"update then v [Keersion"[?2004l
+detect private key.......................................................[42mPassed[m
+detect aws credentials...................................................[42mPassed[m
+check for added large files..............................................[42mPassed[m
+check for merge conflicts................................................[42mPassed[m
+check yaml...........................................(no files to check)[46;30mSkipped[m
+don't commit to branch...................................................[42mPassed[m
+trufflehog (staged files)................................................[41mFailed[m
+[2m- hook id: trufflehog-staged[m
+[2m- files were modified by this hook[m
+
+🐷🔑🐷  TruffleHog. Unearth your secrets. 🐷🔑🐷
+
+2026-12-04T13:03:58+05:30	info-0	trufflehog	running source	{"source_manager_worker_id": "pYrob", "job_id": 1, "source_id": 1, "source_name": "trufflehog - filesystem", "source_type": "SOURCE_TYPE_FILESYSTEM", "with_units": true}
+2026-12-04T13:03:58+05:30	info-0	trufflehog	finished scanning	{"chunks": 5, "bytes": 23265, "verified_secrets": 0, "unverified_secrets": 0, "scan_duration": "6.028042ms", "trufflehog_version": "3.99.7", "verification_caching": {"Hits":0,"Misses":0,"HitsWasted":0,"AttemptsSaved":0,"VerificationTimeSpentMS":0}}
+🐷🔑🐷  TruffleHog. Unearth your secrets. 🐷🔑🐷
+
+2026-12-04T13:03:58+05:30	info-0	trufflehog	running source	{"source_manager_worker_id": "YNprP", "job_id": 1, "source_id": 1, "source_name": "trufflehog - filesystem", "source_type": "SOURCE_TYPE_FILESYSTEM", "with_units": true}
+2026-12-04T13:03:58+05:30	info-0	trufflehog	finished scanning	{"chunks": 8, "bytes": 60523, "verified_secrets": 0, "unverified_secrets": 0, "scan_duration": "3.66525ms", "trufflehog_version": "3.99.7", "verification_caching": {"Hits":0,"Misses":0,"HitsWasted":0,"AttemptsSaved":0,"VerificationTimeSpentMS":0}}
+🐷🔑🐷  TruffleHog. Unearth your secrets. 🐷🔑🐷
+
+2026-12-04T13:03:58+05:30	info-0	trufflehog	running source	{"source_manager_worker_id": "lswbR", "job_id": 1, "source_id": 1, "source_name": "trufflehog - filesystem", "source_type": "SOURCE_TYPE_FILESYSTEM", "with_units": true}
+2026-12-04T13:03:58+05:30	info-0	trufflehog	finished scanning	{"chunks": 10, "bytes": 85794, "verified_secrets": 0, "unverified_secrets": 0, "scan_duration": "45.535375ms", "trufflehog_version": "3.99.7", "verification_caching": {"Hits":0,"Misses":0,"HitsWasted":0,"AttemptsSaved":0,"VerificationTimeSpentMS":0}}
+🐷🔑🐷  TruffleHog. Unearth your secrets. 🐷🔑🐷
+
+2026-12-04T13:03:58+05:30	info-0	trufflehog	running source	{"source_manager_worker_id": "dCgNZ", "job_id": 1, "source_id": 1, "source_name": "trufflehog - filesystem", "source_type": "SOURCE_TYPE_FILESYSTEM", "with_units": true}
+2026-12-04T13:03:58+05:30	info-0	trufflehog	finished scanning	{"chunks": 5, "bytes": 13744, "verified_secrets": 0, "unverified_secrets": 0, "scan_duration": "8.202542ms", "trufflehog_version": "3.99.7", "verification_caching": {"Hits":0,"Misses":1,"HitsWasted":0,"AttemptsSaved":0,"VerificationTimeSpentMS":5}}
+🐷🔑🐷  TruffleHog. Unearth your secrets. 🐷🔑🐷
+
+2026-12-04T13:03:58+05:30	info-0	trufflehog	running source	{"source_manager_worker_id": "ktx11", "job_id": 1, "source_id": 1, "source_name": "trufflehog - filesystem", "source_type": "SOURCE_TYPE_FILESYSTEM", "with_units": true}
+2026-12-04T13:03:58+05:30	info-0	trufflehog	finished scanning	{"chunks": 5, "bytes": 12202, "verified_secrets": 0, "unverified_secrets": 0, "scan_duration": "2.191791ms", "trufflehog_version": "3.99.7", "verification_caching": {"Hits":0,"Misses":0,"HitsWasted":0,"AttemptsSaved":0,"VerificationTimeSpentMS":0}}
+🐷🔑🐷  TruffleHog. Unearth your secrets. 🐷🔑🐷
+
+2026-12-04T13:03:58+05:30	info-0	trufflehog	running source	{"source_manager_worker_id": "9Vtgz", "job_id": 1, "source_id": 1, "source_name": "trufflehog - filesystem", "source_type": "SOURCE_TYPE_FILESYSTEM", "with_units": true}
+2026-12-04T13:03:58+05:30	info-0	trufflehog	finished scanning	{"chunks": 6, "bytes": 30611, "verified_secrets": 0, "unverified_secrets": 0, "scan_duration": "4.191083ms", "trufflehog_version": "3.99.7", "verification_caching": {"Hits":0,"Misses":0,"HitsWasted":0,"AttemptsSaved":0,"VerificationTimeSpentMS":0}}
+🐷🔑🐷  TruffleHog. Unearth your secrets. 🐷🔑🐷
+
+2026-12-04T13:03:58+05:30	info-0	trufflehog	running source	{"source_manager_worker_id": "a3T5A", "job_id": 1, "source_id": 1, "source_name": "trufflehog - filesystem", "source_type": "SOURCE_TYPE_FILESYSTEM", "with_units": true}
+2026-12-04T13:03:58+05:30	info-0	trufflehog	finished scanning	{"chunks": 5, "bytes": 10938, "verified_secrets": 0, "unverified_secrets": 0, "scan_duration": "3.176209ms", "trufflehog_version": "3.99.7", "verification_caching": {"Hits":0,"Misses":0,"HitsWasted":0,"AttemptsSaved":0,"VerificationTimeSpentMS":0}}
+🐷🔑🐷  TruffleHog. Unearth your secrets. 🐷🔑🐷
+
+2026-12-04T13:03:58+05:30	info-0	trufflehog	running source	{"source_manager_worker_id": "F6bDL", "job_id": 1, "source_id": 1, "source_name": "trufflehog - filesystem", "source_type": "SOURCE_TYPE_FILESYSTEM", "with_units": true}
+2026-12-04T13:03:58+05:30	info-0	trufflehog	finished scanning	{"chunks": 5, "bytes": 11998, "verified_secrets": 0, "unverified_secrets": 0, "scan_duration": "4.050125ms", "trufflehog_version": "3.99.7", "verification_caching": {"Hits":0,"Misses":0,"HitsWasted":0,"AttemptsSaved":0,"VerificationTimeSpentMS":0}}
+
+trivy (Airtel Cloud key patterns)........................................[41mFailed[m
+[2m- hook id: trivy-secrets[m
+[2m- files were modified by this hook[m
+
+[0m
+[4m[1m[4mReport Summary[0m[4m[0m
+
+[0m[2m┌────────┬───────┬─────────┐[0m
+[2m│[0m [1mTarget[0m [2m│[0m [1mType [0m [2m│[0m [1mSecrets[0m [2m│[0m
+[2m├────────┼───────┼─────────┤[0m
+[2m│[0m go.mod [2m│[0m gomod [2m│[0m    -    [2m│[0m
+[2m└────────┴───────┴─────────┘[0m
+[0mLegend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+[0m
+
+Terraform fmt............................................................[42mPassed[m
+Checkov..................................................................
+[42mPassed[m
+golangci-lint........................................(no files to check)[46;30mSkipped[m
+
+[1m[7m%[27m[1m[0m                                                                                    [0m[27m[24m[JB0339163@LTB0339163-MAC terraform-provider-airtelcloud % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                                                    [0m[27m[24m[JB0339163@LTB0339163-MAC terraform-provider-airtelcloud % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                                                    [0m[27m[24m[JB0339163@LTB0339163-MAC terraform-provider-airtelcloud % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                                                    [0m[27m[24m[JB0339163@LTB0339163-MAC terraform-provider-airtelcloud % [K[?2004hggit push[?2004l
+Everything up-to-date
+[1m[7m%[27m[1m[0m                                                                                    [0m[27m[24m[JB0339163@LTB0339163-MAC terraform-provider-airtelcloud % [K[?2004hggit status[?2004l
+On branch fix/subnet-regional-vip
+Your branch is up to date with 'origin/fix/subnet-regional-vip'.
+
+Changes to be committed:
+  (use "git restore --staged <file>..." to unstage)
+	[32mmodified:   AUTHENTICATION.md[m
+	[32mmodified:   PROJECT_INDEX.md[m
+	[32mmodified:   README.md[m
+	[32mmodified:   docs/guides/getting-started.md[m
+	[32mmodified:   docs/guides/user-guide.md[m
+	[32mmodified:   docs/index.md[m
+	[32mmodified:   examples/complete/main.tf[m
+	[32mmodified:   examples/import/main.tf[m
+	[32mmodified:   examples/resources/alert/resource.tf[m
+	[32mmodified:   examples/resources/asg/resource.tf[m
+	[32mmodified:   examples/resources/baremetal/resource.tf[m
+	[32mmodified:   examples/resources/baremetal_storage/resource.tf[m
+	[32mmodified:   examples/resources/compute_snapshot/resource.tf[m
+	[32mmodified:   examples/resources/dns_record/resource.tf[m
+	[32mmodified:   examples/resources/dns_zone/resource.tf[m
+	[32mmodified:   examples/resources/file_storage/resource.tf[m
+	[32mmodified:   examples/resources/file_storage_export_path/resource.tf[m
+	[32mmodified:   examples/resources/kubernetes/resource.tf[m
+	[32mmodified:   examples/resources/lb_certificate/resource.tf[m
+	[32mmodified:   examples/resources/lb_service/resource.tf[m
+	[32mmodified:   examples/resources/lb_vip/resource.tf[m
+	[32mmodified:   examples/resources/lb_virtual_server/resource.tf[m
+	[32mmodified:   examples/resources/mariadb/resource.tf[m
+	[32mmodified:   examples/resources/mssql/resource.tf[m
+	[32mmodified:   examples/resources/postgres/resource.tf[m
+	[32mmodified:   examples/resources/protection/resource.tf[m
+	[32mmodified:   examples/resources/protection_plan/resource.tf[m
+	[32mmodified:   examples/resources/public_ip/resource.tf[m
+	[32mmodified:   examples/resources/public_ip_attachment/resource.tf[m
+	[32mmodified:   examples/resources/public_ip_policy_rule/resource.tf[m
+	[32mmodified:   examples/resources/security_group/resource.tf[m
+	[32mmodified:   examples/resources/security_group_rule/resource.tf[m
+	[32mmodified:   examples/resources/storage_bucket/resource.tf[m
+	[32mmodified:   examples/resources/subnet/resource.tf[m
+	[32mmodified:   examples/resources/vm/resource.tf[m
+	[32mmodified:   examples/resources/volume/resource.tf[m
+	[32mmodified:   examples/resources/vpc/resource.tf[m
+	[32mmodified:   examples/resources/vpc_peering/resource.tf[m
+	[32mmodified:   examples/resources/windows_vm_public_ip_policy_backup/main.tf[m
+	[32mnew file:   typescript[m
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	[31mmodified:   typescript[m
+
+[1m[7m%[27m[1m[0m                                                                                    [0m[27m[24m[JB0339163@LTB0339163-MAC terraform-provider-airtelcloud % [K[?2004hggit status[?2004l
+On branch fix/subnet-regional-vip
+Your branch is up to date with 'origin/fix/subnet-regional-vip'.
+
+Changes to be committed:
+  (use "git restore --staged <file>..." to unstage)
+	[32mmodified:   AUTHENTICATION.md[m
+	[32mmodified:   PROJECT_INDEX.md[m
+	[32mmodified:   README.md[m
+	[32mmodified:   docs/guides/getting-started.md[m
+	[32mmodified:   docs/guides/user-guide.md[m
+	[32mmodified:   docs/index.md[m
+	[32mmodified:   examples/complete/main.tf[m
+	[32mmodified:   examples/import/main.tf[m
+	[32mmodified:   examples/resources/alert/resource.tf[m
+	[32mmodified:   examples/resources/asg/resource.tf[m
+	[32mmodified:   examples/resources/baremetal/resource.tf[m
+	[32mmodified:   examples/resources/baremetal_storage/resource.tf[m
+	[32mmodified:   examples/resources/compute_snapshot/resource.tf[m
+	[32mmodified:   examples/resources/dns_record/resource.tf[m
+	[32mmodified:   examples/resources/dns_zone/resource.tf[m
+	[32mmodified:   examples/resources/file_storage/resource.tf[m
+	[32mmodified:   examples/resources/file_storage_export_path/resource.tf[m
+	[32mmodified:   examples/resources/kubernetes/resource.tf[m
+	[32mmodified:   examples/resources/lb_certificate/resource.tf[m
+	[32mmodified:   examples/resources/lb_service/resource.tf[m
+	[32mmodified:   examples/resources/lb_vip/resource.tf[m
+	[32mmodified:   examples/resources/lb_virtual_server/resource.tf[m
+	[32mmodified:   examples/resources/mariadb/resource.tf[m
+	[32mmodified:   examples/resources/mssql/resource.tf[m
+	[32mmodified:   examples/resources/postgres/resource.tf[m
+	[32mmodified:   examples/resources/protection/resource.tf[m
+	[32mmodified:   examples/resources/protection_plan/resource.tf[m
+	[32mmodified:   examples/resources/public_ip/resource.tf[m
+	[32mmodified:   examples/resources/public_ip_attachment/resource.tf[m
+	[32mmodified:   examples/resources/public_ip_policy_rule/resource.tf[m
+	[32mmodified:   examples/resources/security_group/resource.tf[m
+	[32mmodified:   examples/resources/security_group_rule/resource.tf[m
+	[32mmodified:   examples/resources/storage_bucket/resource.tf[m
+	[32mmodified:   examples/resources/subnet/resource.tf[m
+	[32mmodified:   examples/resources/vm/resource.tf[m
+	[32mmodified:   examples/resources/volume/resource.tf[m
+	[32mmodified:   examples/resources/vpc/resource.tf[m
+	[32mmodified:   examples/resources/vpc_peering/resource.tf[m
+	[32mmodified:   examples/resources/windows_vm_public_ip_policy_backup/main.tf[m
+	[32mnew file:   typescript[m
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	[31mmodified:   typescript[m
+
+[1m[7m%[27m[1m[0m                                                                                    [0m[27m[24m[JB0339163@LTB0339163-MAC terraform-provider-airtelcloud % [K[?2004hcclear[?2004l
+[3J[H[2J[1m[7m%[27m[1m[0m                                                                                    [0m[27m[24m[JB0339163@LTB0339163-MAC terraform-provider-airtelcloud % [K[?2004hggit st

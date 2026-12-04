@@ -179,7 +179,7 @@ volume_type_id   = "33"
 
 Add the `additional_volume` block only when you need more space. Pick one speed from the table and put that number in `volume_type_id`.
 
-| What you need the extra disk for | Name in the console | Number to use in N1 |
+| What you need the extra disk for | Name in the console | `volume_type_id` |
 |---|---|---|
 | Files you do not open often | Base Performance | `31` |
 | Everyday files | Standard Performance | `3` |

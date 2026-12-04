@@ -26,7 +26,7 @@ terraform {
   required_providers {
     airtelcloud = {
       source  = "Airtel-Cloud-Platform/airtelcloud"
-      version = "2.0.5"
+      version = "2.0.6"
     }
   }
 }
@@ -209,7 +209,7 @@ resource "airtelcloud_subnet" "private" {
 | `vpc_name` | String | Yes | VPC name. The provider looks up the VPC ID. Changing it creates a new subnet. |
 | `name` | String | Yes | Subnet name. Changing it creates a new subnet. |
 | `subnet_sub_role` | String | Yes | `Private`, `Zonal VIP`, or `Regional VIP`. Changing it creates a new subnet. |
-| `availability_zone` | String | Yes | Zone, such as `S1`. Changing it creates a new subnet. |
+| `availability_zone` | String | Conditional | Zone, such as `S1`. Required for `Private` and `Zonal VIP`; omit for `Regional VIP`. Changing it creates a new subnet. |
 | `ipv4_address_space` | String | Yes | IPv4 CIDR, such as `10.1.19.0/24`. Changing it creates a new subnet. |
 | `description` | String | No | Description. Can change later. |
 | `labels` | List of String | No | Labels sent when the subnet is created. |
