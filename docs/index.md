@@ -145,7 +145,7 @@ The following arguments are supported in the provider configuration:
 - `sts_endpoint` (Optional) - Cloud IAM STS `AssumeRoleWithAccessKey` URL. Must be set together with `role_acr`. Env: `AIRTEL_STS_ENDPOINT`.
 - `role_acr` (Optional) - Cloud IAM role ACR to assume via STS. Must be set together with `sts_endpoint`. Env: `AIRTEL_ROLE_ACR`.
 - `session_token` (Optional, Sensitive) - Temporary STS session token for direct STS mode (or optional parent session token for STS AssumeRole). Env: `AIRTEL_SESSION_TOKEN`.
-- `credential_expiration` (Optional) - RFC3339 UTC expiration timestamp for direct STS credentials. Env: `AIRTEL_CREDENTIAL_EXPIRATION`.
+- `credential_expiration` (Optional, Sensitive) - RFC3339 UTC expiration timestamp for direct STS credentials. Env: `AIRTEL_CREDENTIAL_EXPIRATION`.
 - `cell_id` (Optional) - Cell ID sent in the `Cellid` header in Cloud IAM mode. Defaults to `project_name` when omitted. Env: `AIRTEL_CELL_ID`.
 - `auth_region` (Optional) - APC SigV4 signing scope region. Defaults to `us-east-1`. Env: `AIRTEL_AUTH_REGION`.
 - `auth_service` (Optional) - APC SigV4 signing service name (e.g. `cmp-api`, `iam`, `orgs`). Defaults to `cmp-api`. Env: `AIRTEL_AUTH_SERVICE`.

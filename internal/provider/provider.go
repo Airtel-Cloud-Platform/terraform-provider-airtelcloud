@@ -101,6 +101,7 @@ func (p *AirtelCloudProvider) Schema(ctx context.Context, req provider.SchemaReq
 			},
 			"credential_expiration": schema.StringAttribute{
 				MarkdownDescription: "Optional RFC3339 UTC expiration timestamp for pre-issued direct STS credentials (e.g. `2026-11-06T18:00:00Z`). Can also be set via `AIRTEL_CREDENTIAL_EXPIRATION`.",
+				Sensitive:           true,
 				Optional:            true,
 			},
 			"cell_id": schema.StringAttribute{
