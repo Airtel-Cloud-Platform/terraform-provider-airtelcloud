@@ -795,7 +795,7 @@ func (r *VMResource) Create(ctx context.Context, req resource.CreateRequest, res
 	}
 
 	// Wait for compute instance to become active and report private IP.
-	readyCompute, err := r.client.WaitForComputeReadyWithPrivateIP(ctx, compute.ID, createTimeout)
+	readyCompute, err := computeClient.WaitForComputeReadyWithPrivateIP(ctx, compute.ID, createTimeout)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Error waiting for compute instance to be ready: %s", err))
 		return
