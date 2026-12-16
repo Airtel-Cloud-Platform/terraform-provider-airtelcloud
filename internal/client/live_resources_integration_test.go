@@ -109,9 +109,9 @@ func TestLiveMariaDBCatalog(t *testing.T) {
 		t.Fatalf("ListMariaDBTopologies: %v", err)
 	}
 	t.Logf("topologies: %d", len(topologies))
-	topo, err := c.ResolveMariaDBTopology(ctx, false)
+	topo, err := c.ResolveMariaDBTopology(ctx, models.MariaDBTopologyMaster)
 	if err != nil {
-		t.Fatalf("ResolveMariaDBTopology(false): %v", err)
+		t.Fatalf("ResolveMariaDBTopology(master): %v", err)
 	}
 	if topo != models.MariaDBTopologyMaster {
 		t.Fatalf("topology = %q, want master", topo)

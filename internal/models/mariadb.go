@@ -1,7 +1,6 @@
 package models
 
-// Topology values sent on create. high_availability=false maps to master;
-// high_availability=true maps to master-slave.
+// Topology values accepted by the MariaDB topology catalog.
 const (
 	MariaDBTopologyMaster      = "master"
 	MariaDBTopologyMasterSlave = "master-slave"

@@ -136,23 +136,18 @@ func (c *Client) ResolveMariaDBFlavor(ctx context.Context, az, computeSize strin
 	return nil, fmt.Errorf("mariadb flavor %q not found in availability zone %q", computeSize, az)
 }
 
-// ResolveMariaDBTopology selects master or master-slave from the catalog.
-func (c *Client) ResolveMariaDBTopology(ctx context.Context, highAvailability bool) (string, error) {
-	wanted := models.MariaDBTopologyMaster
-	if highAvailability {
-		wanted = models.MariaDBTopologyMasterSlave
-	}
-
+// ResolveMariaDBTopology confirms a cluster type exists in the topology catalog.
+func (c *Client) ResolveMariaDBTopology(ctx context.Context, clusterType string) (string, error) {
 	topologies, err := c.ListMariaDBTopologies(ctx)
 	if err != nil {
 		return "", fmt.Errorf("failed to list mariadb topologies: %w", err)
 	}
 	for _, topology := range topologies {
-		if topology.Topology == wanted {
-			return wanted, nil
+		if topology.Topology == clusterType {
+			return topology.Topology, nil
 		}
 	}
-	return "", fmt.Errorf("mariadb topology %q not found", wanted)
+	return "", fmt.Errorf("mariadb cluster type %q not found", clusterType)
 }
 
 // ResolveMariaDBStorage finds a volume type whose label matches storageType.

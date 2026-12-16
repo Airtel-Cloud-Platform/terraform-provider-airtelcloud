@@ -28,8 +28,9 @@ resource "airtelcloud_mariadb" "app" {
   compute_size       = "db.maria.uhper.ccs.xlarge"
   storage_size       = 200
   availability_zone  = "S1"
-  high_availability  = true
+  cluster_type       = "master-slave"
   num_replicas       = 1
+  storage_type       = "High Performance"
 
   backup = {
     enabled          = true
@@ -64,8 +65,8 @@ resource "airtelcloud_mariadb" "app" {
 - `subnet` (String) - Subnet name within `vpc`. Its `ipv4AddressSpace` is added to the API's allowed IPs. Forces new resource.
 - `custom_cidr` (List of String) - Custom allowed client CIDRs. Required when `vpc` and `subnet` are omitted. Can be combined with them; a matching subnet CIDR is not added twice. Entries must not be empty. Forces new resource.
 - `description` (String) - Cluster description. Forces new resource. When omitted or empty, the API is sent an empty string.
-- `high_availability` (Boolean) - When true, creates master-slave topology. Defaults to `false`. Forces new resource.
-- `num_replicas` (Number) - Slave replica count. Required and must be between `1` and `10` when `high_availability` is true. Defaults to `0`. Forces new resource.
+- `cluster_type` (String) - MariaDB topology identifier from the topology catalog: `master` or `master-slave`. Defaults to `master`. Forces new resource.
+- `num_replicas` (Number) - Slave replica count. Required and must be between `1` and `10` when `cluster_type` is `master-slave`. Defaults to `0`. Forces new resource.
 - `is_superuser` (Boolean) - Whether the admin user is a superuser. Defaults to `false`. Forces new resource.
 - `network_type` (String) - Network type. Defaults to `private`. Forces new resource.
 - `storage_type` (String) - Storage class label from the volume-types catalog. Defaults to `High Performance`. Resolved internally. Forces new resource.

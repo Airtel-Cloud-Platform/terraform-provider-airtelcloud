@@ -30,20 +30,29 @@ func TestMariaDBSchemaNetworkAccess(t *testing.T) {
 		if !ok || !attribute.IsOptional() {
 			t.Fatalf("%s must be optional", name)
 		}
+		if _, ok := resp.Schema.Attributes["high_availability"]; ok {
+			t.Fatal("high_availability must not be exposed")
+		}
+		if attribute, ok := resp.Schema.Attributes["cluster_type"]; !ok || !attribute.IsOptional() {
+			t.Fatal("cluster_type must be optional")
+		}
 	}
 }
 
 func TestBuildMariaDBCreateRequestNetworkAccess(t *testing.T) {
 	for _, test := range []struct {
-		name       string
-		vpc        string
-		subnet     string
-		customCIDR []string
-		subnetCIDR string
-		wantIPs    []string
-		wantError  string
+		name        string
+		vpc         string
+		subnet      string
+		customCIDR  []string
+		subnetCIDR  string
+		clusterType string
+		replicas    int64
+		wantIPs     []string
+		wantError   string
 	}{
 		{name: "custom only", customCIDR: []string{"192.168.1.0/24"}, wantIPs: []string{"192.168.1.0/24"}},
+		{name: "master-slave topology", customCIDR: []string{"192.168.1.0/24"}, clusterType: models.MariaDBTopologyMasterSlave, replicas: 1, wantIPs: []string{"192.168.1.0/24"}},
 		{name: "subnet only", vpc: "app-vpc", subnet: "app-subnet", subnetCIDR: "10.0.0.0/24", wantIPs: []string{"10.0.0.0/24"}},
 		{name: "both", vpc: "app-vpc", subnet: "app-subnet", subnetCIDR: "10.0.0.0/24", customCIDR: []string{"192.168.1.0/24"}, wantIPs: []string{"192.168.1.0/24", "10.0.0.0/24"}},
 		{name: "duplicate subnet CIDR", vpc: "app-vpc", subnet: "app-subnet", subnetCIDR: "10.0.0.0/24", customCIDR: []string{"10.0.0.0/24"}, wantIPs: []string{"10.0.0.0/24"}},
@@ -58,10 +67,13 @@ func TestBuildMariaDBCreateRequestNetworkAccess(t *testing.T) {
 			const databaseBase = "/api/v1/dbaas/domain/test-org/project/test-project"
 			const networkBase = "/api/network-manager/v1/domain/test-org/project/test-project"
 			responses := map[string]interface{}{
-				"/api/auth-mgmt/v1/zones":               models.MariaDBZoneListResponse{Items: []models.MariaDBZone{{AZCode: "S1", IsActive: true}}},
-				databaseBase + "/mariadb/versions":      []models.MariaDBVersion{{Version: "10.6", Supported: true}},
-				databaseBase + "/mariadb/flavors":       []models.MariaDBFlavor{{ID: 290, Name: "db.maria.uhper.ccs.xlarge", RAM: 16, IsActive: true}},
-				databaseBase + "/mariadb/topologies":    []models.MariaDBTopology{{Topology: models.MariaDBTopologyMaster}},
+				"/api/auth-mgmt/v1/zones":          models.MariaDBZoneListResponse{Items: []models.MariaDBZone{{AZCode: "S1", IsActive: true}}},
+				databaseBase + "/mariadb/versions": []models.MariaDBVersion{{Version: "10.6", Supported: true}},
+				databaseBase + "/mariadb/flavors":  []models.MariaDBFlavor{{ID: 290, Name: "db.maria.uhper.ccs.xlarge", RAM: 16, IsActive: true}},
+				databaseBase + "/mariadb/topologies": []models.MariaDBTopology{
+					{Topology: models.MariaDBTopologyMaster},
+					{Topology: models.MariaDBTopologyMasterSlave},
+				},
 				databaseBase + "/mssql/volumetypes":     []models.MariaDBVolumeType{{ID: 10, Name: "backend", Label: "High Performance", IsActive: true}},
 				networkBase + "/networks":               models.VPCListResponse{Items: []models.VPC{{ID: "vpc-id", Name: "app-vpc"}}},
 				networkBase + "/network/vpc-id/subnets": models.SubnetListResponse{Items: []models.Subnet{{Name: "app-subnet", IPv4AddressSpace: test.subnetCIDR}}},
@@ -85,8 +97,14 @@ func TestBuildMariaDBCreateRequestNetworkAccess(t *testing.T) {
 			if diags.HasError() {
 				t.Fatal(diags)
 			}
+			clusterType := test.clusterType
+			if clusterType == "" {
+				clusterType = models.MariaDBTopologyMaster
+			}
 			data := MariaDBResourceModel{
 				ClusterName: types.StringValue("app-db"), Version: types.StringValue("10.6"),
+				ClusterType:      types.StringValue(clusterType),
+				NumReplicas:      types.Int64Value(test.replicas),
 				AvailabilityZone: types.StringValue("S1"), ComputeSize: types.StringValue("db.maria.uhper.ccs.xlarge"),
 				StorageType: types.StringValue("High Performance"), StorageSize: types.Int64Value(200),
 				VPC: types.StringValue(test.vpc), Subnet: types.StringValue(test.subnet), CustomCIDR: cidrs,
@@ -104,6 +122,14 @@ func TestBuildMariaDBCreateRequestNetworkAccess(t *testing.T) {
 			if createRequest.SecurityGroup == nil || !reflect.DeepEqual(createRequest.SecurityGroup.AllowedIPs, test.wantIPs) {
 				t.Fatalf("security group = %+v, want allowed IPs %v", createRequest.SecurityGroup, test.wantIPs)
 			}
+			if createRequest.Topology != clusterType || createRequest.NumReplicas != int(test.replicas) {
+				t.Fatalf("topology/replicas = %q/%d, want %q/%d", createRequest.Topology, createRequest.NumReplicas, clusterType, test.replicas)
+			}
+			if createRequest.ComputeStorageConfig.StorageType != "backend" ||
+				createRequest.ComputeStorageConfig.StorageName != "High Performance" ||
+				createRequest.ComputeStorageConfig.DataVolumeTypeID != 10 {
+				t.Fatalf("storage config = %+v", createRequest.ComputeStorageConfig)
+			}
 			if !data.CustomCIDR.Equal(cidrs) {
 				t.Fatal("resolved subnet must not modify configured custom CIDRs")
 			}
@@ -113,64 +139,64 @@ func TestBuildMariaDBCreateRequestNetworkAccess(t *testing.T) {
 
 func TestValidateMariaDBReplicas(t *testing.T) {
 	tests := []struct {
-		name     string
-		ha       types.Bool
-		replicas types.Int64
-		wantErr  bool
+		name        string
+		clusterType types.String
+		replicas    types.Int64
+		wantErr     bool
 	}{
 		{
-			name:     "master default replicas",
-			ha:       types.BoolValue(false),
-			replicas: types.Int64Value(0),
+			name:        "master default replicas",
+			clusterType: types.StringValue(models.MariaDBTopologyMaster),
+			replicas:    types.Int64Value(0),
 		},
 		{
-			name:     "ha with one replica",
-			ha:       types.BoolValue(true),
-			replicas: types.Int64Value(1),
+			name:        "master-slave with one replica",
+			clusterType: types.StringValue(models.MariaDBTopologyMasterSlave),
+			replicas:    types.Int64Value(1),
 		},
 		{
-			name:     "ha with two replicas",
-			ha:       types.BoolValue(true),
-			replicas: types.Int64Value(2),
+			name:        "master-slave with two replicas",
+			clusterType: types.StringValue(models.MariaDBTopologyMasterSlave),
+			replicas:    types.Int64Value(2),
 		},
 		{
-			name:     "ha with ten replicas",
-			ha:       types.BoolValue(true),
-			replicas: types.Int64Value(10),
+			name:        "master-slave with ten replicas",
+			clusterType: types.StringValue(models.MariaDBTopologyMasterSlave),
+			replicas:    types.Int64Value(10),
 		},
 		{
-			name:     "ha with zero replicas",
-			ha:       types.BoolValue(true),
-			replicas: types.Int64Value(0),
-			wantErr:  true,
+			name:        "master-slave with zero replicas",
+			clusterType: types.StringValue(models.MariaDBTopologyMasterSlave),
+			replicas:    types.Int64Value(0),
+			wantErr:     true,
 		},
 		{
-			name:     "ha with eleven replicas",
-			ha:       types.BoolValue(true),
-			replicas: types.Int64Value(11),
-			wantErr:  true,
+			name:        "master-slave with eleven replicas",
+			clusterType: types.StringValue(models.MariaDBTopologyMasterSlave),
+			replicas:    types.Int64Value(11),
+			wantErr:     true,
 		},
 		{
-			name:     "ha with replicas unset",
-			ha:       types.BoolValue(true),
-			replicas: types.Int64Null(),
-			wantErr:  true,
+			name:        "master-slave with replicas unset",
+			clusterType: types.StringValue(models.MariaDBTopologyMasterSlave),
+			replicas:    types.Int64Null(),
+			wantErr:     true,
 		},
 		{
-			name:     "ha unknown skips validation",
-			ha:       types.BoolUnknown(),
-			replicas: types.Int64Value(0),
+			name:        "cluster type unknown skips validation",
+			clusterType: types.StringUnknown(),
+			replicas:    types.Int64Value(0),
 		},
 		{
-			name:     "ha true replicas unknown skips validation",
-			ha:       types.BoolValue(true),
-			replicas: types.Int64Unknown(),
+			name:        "master-slave replicas unknown skips validation",
+			clusterType: types.StringValue(models.MariaDBTopologyMasterSlave),
+			replicas:    types.Int64Unknown(),
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			msg := validateMariaDBReplicas(tt.ha, tt.replicas)
+			msg := validateMariaDBReplicas(tt.clusterType, tt.replicas)
 			gotErr := msg != ""
 			if gotErr != tt.wantErr {
 				t.Fatalf("validateMariaDBReplicas() error = %v (%q), wantErr %v", gotErr, msg, tt.wantErr)
@@ -427,6 +453,7 @@ func TestApplyMariaDBClusterToStateKeepsConfigOwnedFields(t *testing.T) {
 
 	data := MariaDBResourceModel{
 		ClusterName:      types.StringValue("cluster-label"),
+		ClusterType:      types.StringValue(models.MariaDBTopologyMasterSlave),
 		Password:         types.StringValue("secret"),
 		AvailabilityZone: types.StringValue("S1"),
 		StorageType:      types.StringValue("High Performance"),
@@ -449,8 +476,8 @@ func TestApplyMariaDBClusterToStateKeepsConfigOwnedFields(t *testing.T) {
 	if data.Topology.ValueString() != models.MariaDBTopologyMasterSlave {
 		t.Fatalf("topology = %q", data.Topology.ValueString())
 	}
-	if !data.HighAvailability.ValueBool() {
-		t.Fatal("expected high_availability true from topology")
+	if data.ClusterType.ValueString() != models.MariaDBTopologyMasterSlave {
+		t.Fatalf("configured cluster_type should be preserved, got %q", data.ClusterType.ValueString())
 	}
 	if data.Port.ValueInt64() != 3350 {
 		t.Fatalf("port = %d", data.Port.ValueInt64())
@@ -481,6 +508,7 @@ func TestApplyMariaDBClusterToStateFillsImportGaps(t *testing.T) {
 		ID:               types.StringValue("cluster-uuid"),
 		Password:         types.StringNull(),
 		ClusterName:      types.StringNull(),
+		ClusterType:      types.StringNull(),
 		AvailabilityZone: types.StringNull(),
 		StorageType:      types.StringNull(),
 		ComputeSize:      types.StringNull(),
@@ -492,6 +520,9 @@ func TestApplyMariaDBClusterToStateFillsImportGaps(t *testing.T) {
 	}
 	if data.ClusterName.ValueString() != "cluster-label" {
 		t.Fatalf("cluster_name = %q", data.ClusterName.ValueString())
+	}
+	if data.ClusterType.ValueString() != models.MariaDBTopologyMaster {
+		t.Fatalf("cluster_type = %q", data.ClusterType.ValueString())
 	}
 	if data.AvailabilityZone.ValueString() != "S1" {
 		t.Fatalf("availability_zone = %q", data.AvailabilityZone.ValueString())

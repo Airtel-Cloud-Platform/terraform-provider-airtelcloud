@@ -60,8 +60,11 @@ resource "airtelcloud_mariadb" "app" {
   compute_size      = "db.maria.uhper.ccs.xlarge"
   storage_size      = 200
   availability_zone = "S1"
-  high_availability = true
+  cluster_type      = "master-slave"
   num_replicas      = 1
+  storage_type      = "High Performance"
+  vpc               = "copper-vpc1"
+  subnet            = "asg-vip-demo"
   labels            = ["terraform"]
 
   backup = {

@@ -205,13 +205,16 @@ func TestResolveMariaDBTopology(t *testing.T) {
 	})
 
 	c := newMariaDBTestClient(t, ms)
-	got, err := c.ResolveMariaDBTopology(context.Background(), false)
+	got, err := c.ResolveMariaDBTopology(context.Background(), models.MariaDBTopologyMaster)
 	if err != nil || got != models.MariaDBTopologyMaster {
 		t.Fatalf("master: got %q err %v", got, err)
 	}
-	got, err = c.ResolveMariaDBTopology(context.Background(), true)
+	got, err = c.ResolveMariaDBTopology(context.Background(), models.MariaDBTopologyMasterSlave)
 	if err != nil || got != models.MariaDBTopologyMasterSlave {
-		t.Fatalf("ha: got %q err %v", got, err)
+		t.Fatalf("master-slave: got %q err %v", got, err)
+	}
+	if _, err := c.ResolveMariaDBTopology(context.Background(), "missing"); err == nil {
+		t.Fatal("expected unknown cluster type to fail")
 	}
 }
 
