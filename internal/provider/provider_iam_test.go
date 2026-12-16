@@ -85,18 +85,22 @@ func clearAirtelEnv(t *testing.T) {
 	}
 }
 
-func TestProviderConfigure_LegacyMode(t *testing.T) {
+func TestProviderConfigure_IAMAssumeRoleDefaultEndpoints(t *testing.T) {
 	clearAirtelEnv(t)
 
 	resp, c := configureProviderForTest(t, map[string]tftypes.Value{
-		"api_key":    tftypes.NewValue(tftypes.String, "legacy-key"),
-		"api_secret": tftypes.NewValue(tftypes.String, "legacy-secret"),
+		"api_key":    tftypes.NewValue(tftypes.String, "TESTKEY"),
+		"api_secret": tftypes.NewValue(tftypes.String, "test-secret"),
+		"role_acr":   tftypes.NewValue(tftypes.String, "acr:apc:iam::123:role/terraform"),
 	})
 	if resp.Diagnostics.HasError() {
 		t.Fatalf("unexpected diagnostics: %v", resp.Diagnostics)
 	}
 	if c == nil {
 		t.Fatal("expected configured client, got nil")
+	}
+	if got := c.BaseURL.String(); got != defaultAPIEndpoint {
+		t.Fatalf("expected default api_endpoint %q, got %q", defaultAPIEndpoint, got)
 	}
 }
 
@@ -146,11 +150,10 @@ func TestProviderConfigure_IAMValidationErrors(t *testing.T) {
 		overrides map[string]tftypes.Value
 	}{
 		{
-			name: "role_acr without sts_endpoint",
+			name: "missing role_acr and session_token",
 			overrides: map[string]tftypes.Value{
 				"api_key":    tftypes.NewValue(tftypes.String, "TESTKEY"),
 				"api_secret": tftypes.NewValue(tftypes.String, "test-secret"),
-				"role_acr":   tftypes.NewValue(tftypes.String, "acr:role"),
 			},
 		},
 		{
@@ -162,10 +165,12 @@ func TestProviderConfigure_IAMValidationErrors(t *testing.T) {
 			},
 		},
 		{
-			name: "credential_expiration without session_token",
+			name: "credential_expiration in assume-role mode",
 			overrides: map[string]tftypes.Value{
 				"api_key":               tftypes.NewValue(tftypes.String, "TESTKEY"),
 				"api_secret":            tftypes.NewValue(tftypes.String, "test-secret"),
+				"role_acr":              tftypes.NewValue(tftypes.String, "acr:role"),
+				"session_token":         tftypes.NewValue(tftypes.String, "parent-tok"),
 				"credential_expiration": tftypes.NewValue(tftypes.String, "2099-01-01T00:00:00Z"),
 			},
 		},
@@ -186,15 +191,16 @@ func TestProviderConfigure_IAMValidationErrors(t *testing.T) {
 			overrides: map[string]tftypes.Value{
 				"api_key":    tftypes.NewValue(tftypes.String, "TESTKEY"),
 				"api_secret": tftypes.NewValue(tftypes.String, "test-secret"),
+				"role_acr":   tftypes.NewValue(tftypes.String, "acr:role"),
 			},
 		},
 		{
 			name: "http api_endpoint rejected without allow_http in IAM mode",
 			overrides: map[string]tftypes.Value{
-				"api_endpoint":  tftypes.NewValue(tftypes.String, "http://qa.example.test/cmp-api"),
-				"api_key":       tftypes.NewValue(tftypes.String, "TESTKEY"),
-				"api_secret":    tftypes.NewValue(tftypes.String, "test-secret"),
-				"session_token": tftypes.NewValue(tftypes.String, "tok"),
+				"api_endpoint": tftypes.NewValue(tftypes.String, "http://qa.example.test/cmp-api"),
+				"api_key":      tftypes.NewValue(tftypes.String, "TESTKEY"),
+				"api_secret":   tftypes.NewValue(tftypes.String, "test-secret"),
+				"role_acr":     tftypes.NewValue(tftypes.String, "acr:role"),
 			},
 		},
 	}

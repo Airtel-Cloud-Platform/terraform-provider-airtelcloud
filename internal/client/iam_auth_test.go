@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/Airtel-Cloud-Platform/terraform-provider-airtelcloud/internal/iamauth"
+	"github.com/Airtel-Cloud-Platform/terraform-provider-airtelcloud/internal/models"
 )
 
 func verifyAPCSigV4(t *testing.T, r *http.Request, body []byte, creds iamauth.Credentials, region, service string) {
@@ -389,5 +390,79 @@ func TestRedactHeaders(t *testing.T) {
 	// Ensure original headers were not mutated.
 	if got := orig.Get("Authorization"); got != "AWS4-HMAC-SHA256 secret" {
 		t.Errorf("original Authorization header was mutated: %q", got)
+	}
+}
+
+func TestComputeActionNameQueryParamsAndSigning(t *testing.T) {
+	creds := iamauth.Credentials{
+		AccessKeyID:     "ACSUACONACVGFUR3CBYY",
+		SecretAccessKey: "sts-secret-key",
+		SessionToken:    "sts-session-token",
+		Expiration:      time.Now().Add(time.Hour),
+	}
+
+	var seenActions []string
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		verifyAPCSigV4(t, r, body, creds, "us-east-1", "cmp-api")
+		seenActions = append(seenActions, r.Method+" "+r.URL.Path+"?actionName="+r.URL.Query().Get("actionName"))
+
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/computes/"):
+			w.WriteHeader(http.StatusCreated)
+			_ = json.NewEncoder(w).Encode([]models.Compute{{ID: "vm-1", Status: "ACTIVE"}})
+		case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/computes/vm-1/"):
+			_ = json.NewEncoder(w).Encode(models.Compute{ID: "vm-1", Status: "ACTIVE"})
+		case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/computes/"):
+			_ = json.NewEncoder(w).Encode([]models.Compute{{ID: "vm-1", Status: "ACTIVE"}})
+		default:
+			t.Errorf("unexpected request: %s %s", r.Method, r.URL.RequestURI())
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer ts.Close()
+
+	c, err := NewClientWithIAM(
+		ts.URL+"/cmp-api",
+		creds.AccessKeyID,
+		creds.SecretAccessKey,
+		"dev",
+		"263092416090",
+		"3d4187ae-5a01-8a1a-b03d-14d7e334b0bf",
+		"38b635d1-6cb8-49af-90b5-ab66d32dff0e",
+		&IAMAuthConfig{
+			SessionToken:         creds.SessionToken,
+			CredentialExpiration: creds.Expiration,
+			AllowHTTP:            true,
+		},
+	)
+	if err != nil {
+		t.Fatalf("NewClientWithIAM() error = %v", err)
+	}
+
+	ctx := context.Background()
+	if _, err := c.CreateCompute(ctx, &models.CreateComputeRequest{InstanceName: "tf-test", OSType: "linux"}); err != nil {
+		t.Fatalf("CreateCompute() error = %v", err)
+	}
+	if _, err := c.GetCompute(ctx, "vm-1"); err != nil {
+		t.Fatalf("GetCompute() error = %v", err)
+	}
+	if _, err := c.ListComputes(ctx); err != nil {
+		t.Fatalf("ListComputes() error = %v", err)
+	}
+
+	want := []string{
+		"POST /cmp-api/api/v2.1/computes/domain/263092416090/project/3d4187ae-5a01-8a1a-b03d-14d7e334b0bf/computes/?actionName=vm:CreateInstances",
+		"GET /cmp-api/api/v2.1/computes/domain/263092416090/project/3d4187ae-5a01-8a1a-b03d-14d7e334b0bf/computes/vm-1/?actionName=vm:ListInstances",
+		"GET /cmp-api/api/v2.1/computes/domain/263092416090/project/3d4187ae-5a01-8a1a-b03d-14d7e334b0bf/computes/?actionName=vm:ListInstances",
+	}
+	if len(seenActions) != len(want) {
+		t.Fatalf("recorded %d requests (%v), want %d", len(seenActions), seenActions, len(want))
+	}
+	for i := range want {
+		if seenActions[i] != want[i] {
+			t.Errorf("request[%d] = %q, want %q", i, seenActions[i], want[i])
+		}
 	}
 }

@@ -17,6 +17,11 @@ import (
 	"github.com/Airtel-Cloud-Platform/terraform-provider-airtelcloud/internal/client"
 )
 
+const (
+	defaultAPIEndpoint = "https://iam-dev.cloud.airtel.in:8081/cmp-api"
+	defaultSTSEndpoint = "https://cloud-console-iam-qa.apps.n1cs1ocp-prod-01.airteluat.cloud/iam-qa/iam/role/AssumeRoleWithAccessKey/?api-version=2026-06-02"
+)
+
 // Ensure AirtelCloudProvider satisfies various provider interfaces.
 var _ provider.Provider = &AirtelCloudProvider{}
 
@@ -57,16 +62,16 @@ func (p *AirtelCloudProvider) Schema(ctx context.Context, req provider.SchemaReq
 	resp.Schema = schema.Schema{
 		Attributes: map[string]schema.Attribute{
 			"api_endpoint": schema.StringAttribute{
-				MarkdownDescription: "Airtel Cloud API endpoint URL (or IAM gateway base URL, e.g. `https://gateway.example.com/cmp-api`). Can also be set via `AIRTEL_API_ENDPOINT`.",
+				MarkdownDescription: "Airtel Cloud IAM API gateway endpoint URL. Defaults to `https://iam-dev.cloud.airtel.in:8081/cmp-api`. Can also be set via `AIRTEL_API_ENDPOINT`.",
 				Optional:            true,
 			},
 			"api_key": schema.StringAttribute{
-				MarkdownDescription: "Airtel Cloud API key (legacy `Ce-Auth`), long-term IAM access key (with `role_acr` + `sts_endpoint`), or temporary STS `access_key_id` (with `session_token`). Can also be set via `AIRTEL_API_KEY`.",
+				MarkdownDescription: "Cloud IAM long-term access key (with `role_acr`, default STS AssumeRole mode) or temporary STS `access_key_id` (with `session_token`). Can also be set via `AIRTEL_API_KEY`.",
 				Sensitive:           true,
 				Optional:            true,
 			},
 			"api_secret": schema.StringAttribute{
-				MarkdownDescription: "Airtel Cloud API secret (legacy `Ce-Auth`), long-term IAM secret key (with `role_acr` + `sts_endpoint`), or temporary STS `secret_access_key` (with `session_token`). Can also be set via `AIRTEL_API_SECRET`.",
+				MarkdownDescription: "Cloud IAM long-term secret key (with `role_acr`, default STS AssumeRole mode) or temporary STS `secret_access_key` (with `session_token`). Can also be set via `AIRTEL_API_SECRET`.",
 				Sensitive:           true,
 				Optional:            true,
 			},
@@ -87,15 +92,15 @@ func (p *AirtelCloudProvider) Schema(ctx context.Context, req provider.SchemaReq
 				Optional:            true,
 			},
 			"sts_endpoint": schema.StringAttribute{
-				MarkdownDescription: "Cloud IAM STS `AssumeRoleWithAccessKey` endpoint URL. Set together with `role_acr` to authenticate via Cloud IAM APC SigV4. Can also be set via `AIRTEL_STS_ENDPOINT`.",
+				MarkdownDescription: "Cloud IAM STS `AssumeRoleWithAccessKey` endpoint URL. Defaults to `https://cloud-console-iam-qa.apps.n1cs1ocp-prod-01.airteluat.cloud/iam-qa/iam/role/AssumeRoleWithAccessKey/?api-version=2026-06-02` in STS AssumeRole mode. Can also be set via `AIRTEL_STS_ENDPOINT`.",
 				Optional:            true,
 			},
 			"role_acr": schema.StringAttribute{
-				MarkdownDescription: "Cloud IAM role ACR to assume via STS. Set together with `sts_endpoint` to authenticate via Cloud IAM APC SigV4. Can also be set via `AIRTEL_ROLE_ACR`.",
+				MarkdownDescription: "Cloud IAM role ACR to assume via STS (required for the default STS AssumeRole mode unless authenticating with a direct STS `session_token`). Can also be set via `AIRTEL_ROLE_ACR`.",
 				Optional:            true,
 			},
 			"session_token": schema.StringAttribute{
-				MarkdownDescription: "Temporary Cloud IAM STS session token (direct STS mode when `sts_endpoint`/`role_acr` are omitted, or optional parent session token when assuming a role). Can also be set via `AIRTEL_SESSION_TOKEN`.",
+				MarkdownDescription: "Temporary Cloud IAM STS session token (direct STS mode when `role_acr` is omitted, or optional parent session token when assuming a role). Can also be set via `AIRTEL_SESSION_TOKEN`.",
 				Sensitive:           true,
 				Optional:            true,
 			},
@@ -139,13 +144,13 @@ func (p *AirtelCloudProvider) Configure(ctx context.Context, req provider.Config
 
 	// Configuration values are now available.
 	// Each value falls back to an environment variable if not set in config.
-	apiEndpoint := stringValueOrEnv(data.APIEndpoint, "AIRTEL_API_ENDPOINT", "https://south.cloud.airtel.in")
+	apiEndpoint := stringValueOrEnv(data.APIEndpoint, "AIRTEL_API_ENDPOINT", defaultAPIEndpoint)
 	region := stringValueOrEnv(data.Region, "AIRTEL_REGION", "south")
 	organization := stringValueOrEnv(data.Organization, "AIRTEL_ORGANIZATION", "")
 	projectName := stringValueOrEnv(data.ProjectName, "AIRTEL_PROJECT_NAME", "")
 	subnetID := stringValueOrEnv(data.SubnetID, "AIRTEL_SUBNET_ID", "")
 
-	stsEndpoint := stringValueOrEnv(data.STSEndpoint, "AIRTEL_STS_ENDPOINT", "")
+	stsEndpointExplicit := stringValueOrEnv(data.STSEndpoint, "AIRTEL_STS_ENDPOINT", "")
 	roleACR := stringValueOrEnv(data.RoleACR, "AIRTEL_ROLE_ACR", "")
 	sessionToken := stringValueOrEnv(data.SessionToken, "AIRTEL_SESSION_TOKEN", "")
 	credExpirationStr := stringValueOrEnv(data.CredentialExpiration, "AIRTEL_CREDENTIAL_EXPIRATION", "")
@@ -178,19 +183,35 @@ func (p *AirtelCloudProvider) Configure(ctx context.Context, req provider.Config
 		)
 	}
 
-	if (stsEndpoint != "") != (roleACR != "") {
+	var stsEndpoint string
+	var authMode string
+	switch {
+	case roleACR != "":
+		authMode = "iam-sts-assume-role"
+		stsEndpoint = stsEndpointExplicit
+		if stsEndpoint == "" {
+			stsEndpoint = defaultSTSEndpoint
+		}
+	case stsEndpointExplicit != "":
 		resp.Diagnostics.AddError(
-			"Incomplete Cloud IAM STS Configuration",
-			"Both sts_endpoint (AIRTEL_STS_ENDPOINT) and role_acr (AIRTEL_ROLE_ACR) must be set together to use Cloud IAM STS AssumeRole authentication.",
+			"Missing Cloud IAM Role ACR",
+			"role_acr (AIRTEL_ROLE_ACR) must be set when sts_endpoint (AIRTEL_STS_ENDPOINT) is configured for Cloud IAM STS AssumeRole authentication.",
+		)
+	case sessionToken != "":
+		authMode = "iam-sts-direct"
+	default:
+		resp.Diagnostics.AddError(
+			"Missing Cloud IAM Role ACR",
+			"Cloud IAM authentication is required. Set role_acr (AIRTEL_ROLE_ACR) to authenticate via STS AssumeRole (default STS endpoint: "+defaultSTSEndpoint+"), or set session_token (AIRTEL_SESSION_TOKEN) for pre-issued temporary STS credentials.",
 		)
 	}
 
 	var credExpiration time.Time
 	if credExpirationStr != "" {
-		if sessionToken == "" || stsEndpoint != "" {
+		if authMode != "iam-sts-direct" {
 			resp.Diagnostics.AddError(
 				"Invalid credential_expiration Configuration",
-				"credential_expiration is only valid when authenticating with a direct STS session_token without sts_endpoint/role_acr.",
+				"credential_expiration is only valid when authenticating with a direct STS session_token without role_acr/sts_endpoint.",
 			)
 		} else {
 			parsed, parseErr := time.Parse(time.RFC3339, credExpirationStr)
@@ -209,31 +230,22 @@ func (p *AirtelCloudProvider) Configure(ctx context.Context, req provider.Config
 		return
 	}
 
-	var iamCfg *client.IAMAuthConfig
-	authMode := "legacy-hmac"
-	if (stsEndpoint != "" && roleACR != "") || sessionToken != "" {
-		iamCfg = &client.IAMAuthConfig{
-			STSEndpoint:          stsEndpoint,
-			RoleACR:              roleACR,
-			SessionToken:         sessionToken,
-			CredentialExpiration: credExpiration,
-			AuthRegion:           authRegion,
-			AuthService:          authService,
-			CellID:               cellID,
-			AllowHTTP:            allowHTTP,
-			InsecureSkipVerify:   insecureSkipVerify,
-		}
-		if stsEndpoint != "" {
-			authMode = "iam-sts-assume-role"
-		} else {
-			authMode = "iam-sts-direct"
-		}
-		if allowHTTP {
-			tflog.Warn(ctx, "Cloud IAM allow_http is enabled; credentials may be exposed in transit (trusted QA only)")
-		}
-		if insecureSkipVerify {
-			tflog.Warn(ctx, "Cloud IAM insecure_skip_verify is enabled; TLS certificate verification is disabled (QA only)")
-		}
+	iamCfg := &client.IAMAuthConfig{
+		STSEndpoint:          stsEndpoint,
+		RoleACR:              roleACR,
+		SessionToken:         sessionToken,
+		CredentialExpiration: credExpiration,
+		AuthRegion:           authRegion,
+		AuthService:          authService,
+		CellID:               cellID,
+		AllowHTTP:            allowHTTP,
+		InsecureSkipVerify:   insecureSkipVerify,
+	}
+	if allowHTTP {
+		tflog.Warn(ctx, "Cloud IAM allow_http is enabled; credentials may be exposed in transit (trusted QA only)")
+	}
+	if insecureSkipVerify {
+		tflog.Warn(ctx, "Cloud IAM insecure_skip_verify is enabled; TLS certificate verification is disabled (QA only)")
 	}
 
 	c, err := client.NewClientWithIAM(apiEndpoint, apiKey, apiSecret, region, organization, projectName, subnetID, iamCfg)

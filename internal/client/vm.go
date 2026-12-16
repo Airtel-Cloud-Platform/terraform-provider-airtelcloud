@@ -28,7 +28,8 @@ func (c *Client) computeBasePath() string {
 // GetCompute retrieves a compute instance by ID
 func (c *Client) GetCompute(ctx context.Context, id string) (*models.Compute, error) {
 	var compute models.Compute
-	err := c.Get(ctx, fmt.Sprintf("%s/%s/", c.computeBasePath(), id), &compute)
+	path := withActionName(fmt.Sprintf("%s/%s/", c.computeBasePath(), id), actionVMListInstances)
+	err := c.Get(ctx, path, &compute)
 	if err != nil {
 		return nil, err
 	}
@@ -38,7 +39,8 @@ func (c *Client) GetCompute(ctx context.Context, id string) (*models.Compute, er
 // ListComputes retrieves all compute instances
 func (c *Client) ListComputes(ctx context.Context) ([]models.Compute, error) {
 	var computes []models.Compute
-	err := c.Get(ctx, fmt.Sprintf("%s/", c.computeBasePath()), &computes)
+	path := withActionName(fmt.Sprintf("%s/", c.computeBasePath()), actionVMListInstances)
+	err := c.Get(ctx, path, &computes)
 	if err != nil {
 		return nil, err
 	}
@@ -51,7 +53,8 @@ func (c *Client) CreateCompute(ctx context.Context, req *models.CreateComputeReq
 	formData := structToFormData(req)
 
 	var response []models.Compute
-	err := c.PostURLEncodedForm(ctx, fmt.Sprintf("%s/", c.computeBasePath()), formData, &response)
+	path := withActionName(fmt.Sprintf("%s/", c.computeBasePath()), actionVMCreateInstances)
+	err := c.PostURLEncodedForm(ctx, path, formData, &response)
 	if err != nil {
 		return nil, err
 	}

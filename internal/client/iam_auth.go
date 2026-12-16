@@ -17,7 +17,22 @@ const (
 	defaultIAMAuthRegion    = "us-east-1"
 	defaultIAMAuthService   = "cmp-api"
 	defaultIAMRefreshMargin = 2 * time.Minute
+
+	actionVMListInstances   = "vm:ListInstances"
+	actionVMCreateInstances = "vm:CreateInstances"
 )
+
+// withActionName appends the Cloud IAM actionName query parameter to path.
+func withActionName(path, actionName string) string {
+	if actionName == "" {
+		return path
+	}
+	sep := "?"
+	if strings.Contains(path, "?") {
+		sep = "&"
+	}
+	return path + sep + "actionName=" + url.QueryEscape(actionName)
+}
 
 // IAMAuthConfig configures Cloud IAM APC SigV4 authentication for the API client.
 //

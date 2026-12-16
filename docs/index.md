@@ -25,9 +25,11 @@ terraform {
 }
 
 provider "airtelcloud" {
-  api_endpoint = "https://south.cloud.airtel.in"
+  api_endpoint = "https://iam-dev.cloud.airtel.in:8081/cmp-api"
   api_key      = var.airtel_api_key
   api_secret   = var.airtel_api_secret
+  sts_endpoint = "https://cloud-console-iam-qa.apps.n1cs1ocp-prod-01.airteluat.cloud/iam-qa/iam/role/AssumeRoleWithAccessKey/?api-version=2026-06-02"
+  role_acr     = var.airtel_role_acr
   region       = "south"
   organization = var.organization
   project_name = var.project_name
@@ -36,32 +38,21 @@ provider "airtelcloud" {
 
 ## Authentication
 
-The provider supports two authentication modes:
+The provider authenticates exclusively using **Cloud IAM (APC SigV4)** and supports two modes:
 
-1. **Legacy HMAC (`Ce-Auth`)** — Default when only `api_key` and `api_secret` are provided.
-2. **Cloud IAM (APC SigV4)** — Enabled automatically when you set `sts_endpoint` + `role_acr` (STS AssumeRole with automatic token refresh) or `session_token` (pre-issued temporary STS credentials).
+1. **STS AssumeRole (Default)** — Provide `api_key`, `api_secret`, and `role_acr`. `api_endpoint` defaults to `https://iam-dev.cloud.airtel.in:8081/cmp-api` and `sts_endpoint` defaults to `https://cloud-console-iam-qa.apps.n1cs1ocp-prod-01.airteluat.cloud/iam-qa/iam/role/AssumeRoleWithAccessKey/?api-version=2026-06-02`, with automatic STS credential caching and refresh.
+2. **Direct STS Credentials** — Provide temporary STS `api_key`, `api_secret`, and `session_token` (with optional `credential_expiration`) when using pre-issued temporary credentials.
 
 You can supply credentials via provider configuration, environment variables, or Terraform variable files.
 
-### Legacy HMAC Configuration
+### Cloud IAM Configuration (STS AssumeRole — Default)
 
 ```terraform
 provider "airtelcloud" {
-  api_endpoint = "https://south.cloud.airtel.in"
+  api_endpoint = "https://iam-dev.cloud.airtel.in:8081/cmp-api"
   api_key      = var.airtel_api_key
   api_secret   = var.airtel_api_secret
-  region       = "south"
-}
-```
-
-### Cloud IAM Configuration (STS AssumeRole)
-
-```terraform
-provider "airtelcloud" {
-  api_endpoint = "https://gateway.cloud.airtel.in/cmp-api"
-  api_key      = var.airtel_access_key
-  api_secret   = var.airtel_secret_key
-  sts_endpoint = "https://iam.cloud.airtel.in/api/v1/sts/assume-role"
+  sts_endpoint = "https://cloud-console-iam-qa.apps.n1cs1ocp-prod-01.airteluat.cloud/iam-qa/iam/role/AssumeRoleWithAccessKey/?api-version=2026-06-02"
   role_acr     = var.airtel_role_acr
   region       = "south"
   organization = var.organization
@@ -74,7 +65,7 @@ provider "airtelcloud" {
 
 ```terraform
 provider "airtelcloud" {
-  api_endpoint          = "https://gateway.cloud.airtel.in/cmp-api"
+  api_endpoint          = "https://iam-dev.cloud.airtel.in:8081/cmp-api"
   api_key               = var.sts_access_key_id
   api_secret            = var.sts_secret_access_key
   session_token         = var.sts_session_token
@@ -88,19 +79,19 @@ provider "airtelcloud" {
 ### Environment Variables
 
 ```bash
-export AIRTEL_API_KEY="your-api-key-or-access-key"
-export AIRTEL_API_SECRET="your-api-secret-or-secret-key"
+export AIRTEL_API_KEY="your-iam-access-key"
+export AIRTEL_API_SECRET="your-iam-secret-key"
+export AIRTEL_ROLE_ACR="your-role-acr"
 
 # Optional provider setting fallbacks
-export AIRTEL_API_ENDPOINT="https://south.cloud.airtel.in"
+export AIRTEL_API_ENDPOINT="https://iam-dev.cloud.airtel.in:8081/cmp-api"
+export AIRTEL_STS_ENDPOINT="https://cloud-console-iam-qa.apps.n1cs1ocp-prod-01.airteluat.cloud/iam-qa/iam/role/AssumeRoleWithAccessKey/?api-version=2026-06-02"
 export AIRTEL_REGION="south"
 export AIRTEL_ORGANIZATION="your-organization"
 export AIRTEL_PROJECT_NAME="your-project"
 export AIRTEL_SUBNET_ID="your-default-subnet-id"
 
-# Optional Cloud IAM (APC SigV4) fallbacks
-export AIRTEL_STS_ENDPOINT="https://iam.cloud.airtel.in/api/v1/sts/assume-role"
-export AIRTEL_ROLE_ACR="your-role-acr"
+# Optional Cloud IAM overrides / Direct STS mode
 export AIRTEL_SESSION_TOKEN="your-sts-session-token"
 export AIRTEL_CREDENTIAL_EXPIRATION="2026-11-06T18:00:00Z"
 export AIRTEL_CELL_ID="your-cell-id"
@@ -112,22 +103,27 @@ export AIRTEL_AUTH_SERVICE="cmp-api"
 
 ```terraform
 variable "airtel_api_key" {
-  description = "Airtel Cloud API key"
+  description = "Cloud IAM access key"
   type        = string
   sensitive   = true
 }
 
 variable "airtel_api_secret" {
-  description = "Airtel Cloud API secret"
+  description = "Cloud IAM secret key"
   type        = string
   sensitive   = true
 }
 
+variable "airtel_role_acr" {
+  description = "Cloud IAM role ACR to assume via STS"
+  type        = string
+}
+
 provider "airtelcloud" {
-  api_endpoint = "https://south.cloud.airtel.in"
-  api_key      = var.airtel_api_key
-  api_secret   = var.airtel_api_secret
-  region       = "south"
+  api_key    = var.airtel_api_key
+  api_secret = var.airtel_api_secret
+  role_acr   = var.airtel_role_acr
+  region     = "south"
 }
 ```
 
@@ -135,18 +131,18 @@ provider "airtelcloud" {
 
 The following arguments are supported in the provider configuration:
 
-- `api_endpoint` (Optional) - The Airtel Cloud API endpoint URL (or IAM gateway base URL such as `https://gateway.cloud.airtel.in/cmp-api`). Defaults to `https://south.cloud.airtel.in`. Env: `AIRTEL_API_ENDPOINT`.
-- `api_key` (Required) - API key (legacy `Ce-Auth`), long-term IAM access key (with `sts_endpoint` + `role_acr`), or temporary STS `access_key_id` (with `session_token`). Env: `AIRTEL_API_KEY`.
-- `api_secret` (Required) - API secret (legacy `Ce-Auth`), long-term IAM secret key, or temporary STS `secret_access_key`. Env: `AIRTEL_API_SECRET`.
+- `api_endpoint` (Optional) - The Airtel Cloud IAM API gateway base URL. Defaults to `https://iam-dev.cloud.airtel.in:8081/cmp-api`. Env: `AIRTEL_API_ENDPOINT`.
+- `api_key` (Required) - Cloud IAM long-term access key (default STS AssumeRole mode) or temporary STS `access_key_id` (with `session_token`). Env: `AIRTEL_API_KEY`.
+- `api_secret` (Required) - Cloud IAM long-term secret key (default STS AssumeRole mode) or temporary STS `secret_access_key` (with `session_token`). Env: `AIRTEL_API_SECRET`.
+- `role_acr` (Optional) - Cloud IAM role ACR to assume via STS. Required for the default STS AssumeRole mode unless authenticating with a direct STS `session_token`. Env: `AIRTEL_ROLE_ACR`.
+- `sts_endpoint` (Optional) - Cloud IAM STS `AssumeRoleWithAccessKey` URL. Defaults to `https://cloud-console-iam-qa.apps.n1cs1ocp-prod-01.airteluat.cloud/iam-qa/iam/role/AssumeRoleWithAccessKey/?api-version=2026-06-02` in STS AssumeRole mode. Env: `AIRTEL_STS_ENDPOINT`.
 - `region` (Optional) - The default region for resources. Defaults to `south`. Env: `AIRTEL_REGION`.
 - `organization` (Optional) - Organization name or domain for Airtel Cloud. Env: `AIRTEL_ORGANIZATION`.
 - `project_name` (Optional) - Project name for Airtel Cloud API calls. Env: `AIRTEL_PROJECT_NAME`.
 - `subnet_id` (Optional) - Default subnet ID used for volume API provider lookup. Env: `AIRTEL_SUBNET_ID`.
-- `sts_endpoint` (Optional) - Cloud IAM STS `AssumeRoleWithAccessKey` URL. Must be set together with `role_acr`. Env: `AIRTEL_STS_ENDPOINT`.
-- `role_acr` (Optional) - Cloud IAM role ACR to assume via STS. Must be set together with `sts_endpoint`. Env: `AIRTEL_ROLE_ACR`.
 - `session_token` (Optional, Sensitive) - Temporary STS session token for direct STS mode (or optional parent session token for STS AssumeRole). Env: `AIRTEL_SESSION_TOKEN`.
 - `credential_expiration` (Optional, Sensitive) - RFC3339 UTC expiration timestamp for direct STS credentials. Env: `AIRTEL_CREDENTIAL_EXPIRATION`.
-- `cell_id` (Optional) - Cell ID sent in the `Cellid` header in Cloud IAM mode. Defaults to `project_name` when omitted. Env: `AIRTEL_CELL_ID`.
+- `cell_id` (Optional) - Cell ID sent in the `Cellid` header. Defaults to `project_name` when omitted. Env: `AIRTEL_CELL_ID`.
 - `auth_region` (Optional) - APC SigV4 signing scope region. Defaults to `us-east-1`. Env: `AIRTEL_AUTH_REGION`.
 - `auth_service` (Optional) - APC SigV4 signing service name (e.g. `cmp-api`, `iam`, `orgs`). Defaults to `cmp-api`. Env: `AIRTEL_AUTH_SERVICE`.
 - `allow_http` (Optional) - Allow plain HTTP endpoints for Cloud IAM authentication on trusted QA networks only. Defaults to `false`. Env: `AIRTEL_ALLOW_HTTP`.
