@@ -2,7 +2,7 @@ terraform {
   required_providers {
     airtelcloud = {
       source  = "Airtel-Cloud-Platform/airtelcloud"
-      version = "2.0.6"
+      version = "2.0.7"
     }
   }
 }
@@ -76,6 +76,11 @@ resource "airtelcloud_mariadb" "app" {
   }
 
   custom_cidr = ["192.168.1.0/24"]
+
+  timeouts {
+    create = "30m"
+    delete = "20m"
+  }
 }
 
 output "mariadb_id" {
