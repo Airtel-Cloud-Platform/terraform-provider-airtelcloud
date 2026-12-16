@@ -666,6 +666,8 @@ output "storage_secret_key" {
 | Argument | Type | Required | Description |
 |---|---|---|---|
 | `expiry` | Number | Yes | Lifetime in seconds. `86400` is 1 day, `604800` is 7 days, `2592000` is 30 days, `7776000` is 90 days. Changing it creates a new key. |
+| `bucket_name` | String | No | Bucket name to scope the key to. Omit for a project-level key. Changing it creates a new key. |
+| `read_only` | Boolean | No | Read-only permission for bucket-scoped keys. Defaults to `false`. Changing it creates a new key. |
 
 #### Attribute Reference
 

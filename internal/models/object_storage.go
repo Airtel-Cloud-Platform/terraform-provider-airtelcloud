@@ -136,8 +136,9 @@ type ObjectStorageBucketListResponse struct {
 
 // CreateAccessKeyRequest represents the request to create an object storage access key
 type CreateAccessKeyRequest struct {
-	Expiry int64  `json:"expiry"`
-	AZ     string `json:"az,omitempty"`
+	ReadOnly *bool  `json:"read_only,omitempty"`
+	Expiry   int64  `json:"expiry"`
+	AZ       string `json:"az,omitempty"`
 }
 
 // CreateAccessKeyResponse represents the response from creating an access key
@@ -149,17 +150,54 @@ type CreateAccessKeyResponse struct {
 
 // AccessKey represents an object storage access key from the list API
 type AccessKey struct {
-	AccessKey   string    `json:"accessKey"`
-	AccessKeyID string    `json:"accessKeyId"`
-	SecretKey   string    `json:"secretKey"`
-	Expiry      FlexInt64 `json:"expiry"`
-	CreateTime  FlexInt64 `json:"createTime"`
+	AccessKey     string    `json:"accessKey"`
+	AccessKeyID   string    `json:"accessKeyId"`
+	SecretKey     string    `json:"secretKey"`
+	ReadOnly      *FlexBool `json:"read_only,omitempty"`
+	ReadOnlyCamel *FlexBool `json:"readOnly,omitempty"`
+	Expiry        FlexInt64 `json:"expiry"`
+	CreateTime    FlexInt64 `json:"createTime"`
+}
+
+// GetReadOnly returns the read-only flag if present in either snake_case or camelCase JSON fields.
+func (a *AccessKey) GetReadOnly() *bool {
+	if a.ReadOnly != nil {
+		v := bool(*a.ReadOnly)
+		return &v
+	}
+	if a.ReadOnlyCamel != nil {
+		v := bool(*a.ReadOnlyCamel)
+		return &v
+	}
+	return nil
 }
 
 // AccessKeyListResponse represents the response for listing access keys
 type AccessKeyListResponse struct {
 	Count int         `json:"count"`
 	Items []AccessKey `json:"items"`
+}
+
+// UnmarshalJSON accepts either an object envelope {"count": ..., "items": [...]} or a bare JSON array [...].
+func (r *AccessKeyListResponse) UnmarshalJSON(data []byte) error {
+	trimmed := strings.TrimSpace(string(data))
+	if strings.HasPrefix(trimmed, "[") {
+		var items []AccessKey
+		if err := json.Unmarshal(data, &items); err != nil {
+			return err
+		}
+		r.Items = items
+		r.Count = len(items)
+		return nil
+	}
+
+	type alias AccessKeyListResponse
+	var aux alias
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	*r = AccessKeyListResponse(aux)
+	return nil
 }
 
 // LifecycleRule represents a lifecycle rule for object storage

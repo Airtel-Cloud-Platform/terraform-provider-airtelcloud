@@ -114,10 +114,23 @@ func (c *Client) UpdateObjectStorageBucket(ctx context.Context, name string, req
 	return c.GetObjectStorageBucket(ctx, name)
 }
 
-// CreateAccessKey creates a new object storage access key.
+func (c *Client) objectStorageAccessKeyBasePath(bucketName string) string {
+	if bucketName != "" {
+		return c.objectStorageBucketPath(bucketName)
+	}
+	return c.objectStorageBasePath()
+}
+
+// CreateAccessKey creates a new project-level object storage access key.
 func (c *Client) CreateAccessKey(ctx context.Context, req *models.CreateAccessKeyRequest) (*models.CreateAccessKeyResponse, error) {
+	return c.CreateBucketAccessKey(ctx, "", req)
+}
+
+// CreateBucketAccessKey creates a new object storage access key scoped to a bucket
+// (or project-level if bucketName is empty).
+func (c *Client) CreateBucketAccessKey(ctx context.Context, bucketName string, req *models.CreateAccessKeyRequest) (*models.CreateAccessKeyResponse, error) {
 	var response models.CreateAccessKeyResponse
-	path := fmt.Sprintf("%s/accesskey", c.objectStorageBasePath())
+	path := fmt.Sprintf("%s/accesskey", c.objectStorageAccessKeyBasePath(bucketName))
 	err := c.Post(ctx, path, req, &response)
 	if err != nil {
 		return nil, err
@@ -125,10 +138,16 @@ func (c *Client) CreateAccessKey(ctx context.Context, req *models.CreateAccessKe
 	return &response, nil
 }
 
-// ListAccessKeys retrieves all object storage access keys in the project.
+// ListAccessKeys retrieves all project-level object storage access keys.
 func (c *Client) ListAccessKeys(ctx context.Context) (*models.AccessKeyListResponse, error) {
+	return c.ListBucketAccessKeys(ctx, "")
+}
+
+// ListBucketAccessKeys retrieves all object storage access keys for a bucket
+// (or project-level if bucketName is empty).
+func (c *Client) ListBucketAccessKeys(ctx context.Context, bucketName string) (*models.AccessKeyListResponse, error) {
 	var response models.AccessKeyListResponse
-	path := fmt.Sprintf("%s/accesskeys", c.objectStorageBasePath())
+	path := fmt.Sprintf("%s/accesskeys", c.objectStorageAccessKeyBasePath(bucketName))
 	err := c.Get(ctx, path, &response)
 	if err != nil {
 		return nil, err
@@ -136,9 +155,15 @@ func (c *Client) ListAccessKeys(ctx context.Context) (*models.AccessKeyListRespo
 	return &response, nil
 }
 
-// DeleteAccessKey deletes an object storage access key by its ID.
+// DeleteAccessKey deletes a project-level object storage access key by its ID.
 func (c *Client) DeleteAccessKey(ctx context.Context, accessKeyID string) error {
-	path := fmt.Sprintf("%s/accesskey/%s", c.objectStorageBasePath(), url.PathEscape(accessKeyID))
+	return c.DeleteBucketAccessKey(ctx, "", accessKeyID)
+}
+
+// DeleteBucketAccessKey deletes an object storage access key by its ID for a bucket
+// (or project-level if bucketName is empty).
+func (c *Client) DeleteBucketAccessKey(ctx context.Context, bucketName, accessKeyID string) error {
+	path := fmt.Sprintf("%s/accesskey/%s", c.objectStorageAccessKeyBasePath(bucketName), url.PathEscape(accessKeyID))
 	return c.Delete(ctx, path)
 }
 
