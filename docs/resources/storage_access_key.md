@@ -9,7 +9,7 @@ description: |-
 
 Creates a login for object storage buckets. A program uses this key to upload and download files. It is not the console login, and it is not used for file storage.
 
-You set one value, `expiry`: how many seconds the key stays valid. Terraform creates the key and gives you three values to put in the program:
+Set `expiry` to how many seconds the key stays valid. Optionally set `bucket_name` to scope the key to a single bucket and `read_only` to restrict a bucket key to read-only access. Terraform creates the key and gives you three values to put in the program:
 
 | Value | What to do with it |
 |---|---|
@@ -20,6 +20,8 @@ You set one value, `expiry`: how many seconds the key stays valid. Terraform cre
 ## Example Usage
 
 `2592000` is 30 days.
+
+### Project-level access key
 
 ```terraform
 resource "airtelcloud_storage_access_key" "application" {
@@ -41,6 +43,16 @@ output "storage_secret_key" {
 }
 ```
 
+### Bucket-scoped access key
+
+```terraform
+resource "airtelcloud_storage_access_key" "bucket_key" {
+  bucket_name = airtelcloud_storage_bucket.private_bucket.name
+  read_only   = false
+  expiry      = 2592000
+}
+```
+
 After `terraform apply`, run `terraform output storage_secret_key` to see the secret. Copy `url`, `access_key`, and `secret_key` into the program that talks to the bucket.
 
 ## How long the key lasts
@@ -52,7 +64,7 @@ After `terraform apply`, run `terraform output storage_secret_key` to see the se
 | 30 days | `2592000` |
 | 90 days | `7776000` |
 
-Changing `expiry` deletes this key and creates a new one. The program must be given the new `access_key` and `secret_key`. The old pair stops working.
+Changing `expiry`, `bucket_name`, or `read_only` deletes this key and creates a new one. The program must be given the new `access_key` and `secret_key`. The old pair stops working.
 
 `secret_key` is saved in the Terraform state file. The API does not return the full secret on a later read. Keep the state file private. If the state file is lost, create a new key.
 
@@ -61,6 +73,11 @@ Changing `expiry` deletes this key and creates a new one. The program must be gi
 ### Required
 
 - `expiry` (Number) - How long the key stays valid, in seconds. `2592000` is 30 days. Changing it deletes the key and creates a new one.
+
+### Optional
+
+- `bucket_name` (String) - Name of the object storage bucket to scope this access key to. Omit to create a project-level access key. Changing it deletes the key and creates a new one.
+- `read_only` (Boolean) - Whether the bucket access key has read-only permissions. Defaults to `false` (read/write). Only supported when `bucket_name` is set. Changing it deletes the key and creates a new one.
 
 ## Attribute Reference
 
@@ -74,8 +91,16 @@ Changing `expiry` deletes this key and creates a new one. The program must be gi
 
 ## Import
 
+Project-level access key:
+
 ```shell
 terraform import airtelcloud_storage_access_key.application <access_key_id>
+```
+
+Bucket-scoped access key:
+
+```shell
+terraform import airtelcloud_storage_access_key.bucket_key <bucket_name>/<access_key_id>
 ```
 
 Import does not recover `expiry` or `secret_key`. The next apply deletes the imported key and creates a new one. Create the key with Terraform when the program needs the secret.

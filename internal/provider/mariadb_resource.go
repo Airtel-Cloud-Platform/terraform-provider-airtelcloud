@@ -62,7 +62,7 @@ type MariaDBResourceModel struct {
 	ClusterName      types.String   `tfsdk:"cluster_name"`
 	Description      types.String   `tfsdk:"description"`
 	Version          types.String   `tfsdk:"version"`
-	HighAvailability types.Bool     `tfsdk:"high_availability"`
+	ClusterType      types.String   `tfsdk:"cluster_type"`
 	NumReplicas      types.Int64    `tfsdk:"num_replicas"`
 	DatabaseName     types.String   `tfsdk:"database_name"`
 	MariaDBUsername  types.String   `tfsdk:"mariadb_username"`
@@ -137,17 +137,17 @@ func (r *MariaDBResource) Schema(ctx context.Context, req resource.SchemaRequest
 					stringplanmodifier.RequiresReplace(),
 				},
 			},
-			"high_availability": schema.BoolAttribute{
-				MarkdownDescription: "When true, the cluster is created with master-slave topology. When false, master. Defaults to false.",
+			"cluster_type": schema.StringAttribute{
+				MarkdownDescription: "Cluster topology from the MariaDB topology catalog (`master` or `master-slave`). Defaults to `master`.",
 				Optional:            true,
 				Computed:            true,
-				Default:             booldefault.StaticBool(false),
-				PlanModifiers: []planmodifier.Bool{
-					boolplanmodifier.RequiresReplace(),
+				Default:             stringdefault.StaticString(models.MariaDBTopologyMaster),
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.RequiresReplace(),
 				},
 			},
 			"num_replicas": schema.Int64Attribute{
-				MarkdownDescription: "Number of slave replicas. Required and must be between 1 and 10 when high_availability is true. Defaults to 0.",
+				MarkdownDescription: "Number of slave replicas. Required and must be between 1 and 10 when `cluster_type` is `master-slave`. Defaults to 0.",
 				Optional:            true,
 				Computed:            true,
 				Default:             int64default.StaticInt64(0),
@@ -368,7 +368,7 @@ func (r *MariaDBResource) ValidateConfig(ctx context.Context, req resource.Valid
 		return
 	}
 
-	if msg := validateMariaDBReplicas(data.HighAvailability, data.NumReplicas); msg != "" {
+	if msg := validateMariaDBReplicas(data.ClusterType, data.NumReplicas); msg != "" {
 		resp.Diagnostics.AddError("Invalid Configuration", msg)
 	}
 
@@ -415,13 +415,12 @@ func (r *MariaDBResource) ValidateConfig(ctx context.Context, req resource.Valid
 	}
 }
 
-func validateMariaDBReplicas(ha types.Bool, replicas types.Int64) string {
-	if ha.IsUnknown() {
+func validateMariaDBReplicas(clusterType types.String, replicas types.Int64) string {
+	if clusterType.IsUnknown() {
 		return ""
 	}
 
-	highAvailability := !ha.IsNull() && ha.ValueBool()
-	if !highAvailability {
+	if clusterType.IsNull() || clusterType.ValueString() != models.MariaDBTopologyMasterSlave {
 		return ""
 	}
 
@@ -434,7 +433,7 @@ func validateMariaDBReplicas(ha types.Bool, replicas types.Int64) string {
 		n = replicas.ValueInt64()
 	}
 	if n < 1 || n > 10 {
-		return "num_replicas is required when high_availability is true and must be between 1 and 10."
+		return "num_replicas is required when cluster_type is \"master-slave\" and must be between 1 and 10."
 	}
 	return ""
 }
@@ -716,8 +715,8 @@ func (r *MariaDBResource) buildMariaDBCreateRequest(ctx context.Context, data *M
 		return nil, diags
 	}
 
-	ha := data.HighAvailability.ValueBool()
-	topology, err := r.client.ResolveMariaDBTopology(ctx, ha)
+	clusterType := data.ClusterType.ValueString()
+	topology, err := r.client.ResolveMariaDBTopology(ctx, clusterType)
 	if err != nil {
 		diags.AddError("Topology Resolution Error", err.Error())
 		return nil, diags
@@ -730,7 +729,7 @@ func (r *MariaDBResource) buildMariaDBCreateRequest(ctx context.Context, data *M
 	}
 
 	numReplicas := 0
-	if ha {
+	if clusterType == models.MariaDBTopologyMasterSlave {
 		numReplicas = int(data.NumReplicas.ValueInt64())
 	}
 
@@ -845,7 +844,6 @@ func applyMariaDBClusterToState(ctx context.Context, data *MariaDBResourceModel,
 	data.ID = types.StringValue(cluster.UUID)
 	data.Status = types.StringValue(cluster.Status)
 	data.Topology = types.StringValue(cluster.Topology)
-	data.HighAvailability = types.BoolValue(cluster.Topology == models.MariaDBTopologyMasterSlave)
 	if cluster.CreatedAt != "" {
 		data.CreatedAt = types.StringValue(cluster.CreatedAt)
 	}
@@ -887,6 +885,9 @@ func applyMariaDBClusterToState(ctx context.Context, data *MariaDBResourceModel,
 		if name != "" {
 			data.ClusterName = types.StringValue(name)
 		}
+	}
+	if data.ClusterType.IsNull() || data.ClusterType.IsUnknown() {
+		data.ClusterType = types.StringValue(cluster.Topology)
 	}
 	if cluster.Version != "" {
 		data.Version = types.StringValue(cluster.Version)

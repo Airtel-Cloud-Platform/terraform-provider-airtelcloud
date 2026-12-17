@@ -2,7 +2,7 @@ terraform {
   required_providers {
     airtelcloud = {
       source  = "Airtel-Cloud-Platform/airtelcloud"
-      version = "2.0.6"
+      version = "2.0.7"
     }
   }
 }
@@ -60,8 +60,11 @@ resource "airtelcloud_mariadb" "app" {
   compute_size      = "db.maria.uhper.ccs.xlarge"
   storage_size      = 200
   availability_zone = "S1"
-  high_availability = true
+  cluster_type      = "master-slave"
   num_replicas      = 1
+  storage_type      = "High Performance"
+  vpc               = "copper-vpc1"
+  subnet            = "asg-vip-demo"
   labels            = ["terraform"]
 
   backup = {
@@ -73,6 +76,11 @@ resource "airtelcloud_mariadb" "app" {
   }
 
   custom_cidr = ["192.168.1.0/24"]
+
+  timeouts {
+    create = "30m"
+    delete = "20m"
+  }
 }
 
 output "mariadb_id" {
