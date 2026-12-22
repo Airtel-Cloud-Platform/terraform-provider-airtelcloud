@@ -11,15 +11,23 @@ provider "airtelcloud" {
   api_endpoint = var.api_endpoint
   api_key      = var.airtel_api_key
   api_secret   = var.airtel_api_secret
+  sts_endpoint = var.sts_endpoint
+  role_acr     = var.airtel_role_acr
   region       = var.region
   organization = var.organization
   project_name = var.project_name
 }
 
 variable "api_endpoint" {
-  description = "Airtel Cloud API endpoint"
+  description = "Airtel Cloud IAM API gateway endpoint"
   type        = string
-  default     = "https://south.cloud.airtel.in"
+  default     = "https://iam-dev.cloud.airtel.in:8081/cmp-api"
+}
+
+variable "sts_endpoint" {
+  description = "Cloud IAM STS AssumeRoleWithAccessKey endpoint"
+  type        = string
+  default     = "https://cloud-console-iam-qa.apps.n1cs1ocp-prod-01.airteluat.cloud/iam-qa/iam/role/AssumeRoleWithAccessKey/?api-version=2026-06-02"
 }
 
 variable "region" {
@@ -29,17 +37,23 @@ variable "region" {
 }
 
 variable "airtel_api_key" {
-  description = "Airtel Cloud API key"
+  description = "Cloud IAM access key"
   type        = string
   default     = ""
   sensitive   = true
 }
 
 variable "airtel_api_secret" {
-  description = "Airtel Cloud API secret"
+  description = "Cloud IAM secret key"
   type        = string
   default     = ""
   sensitive   = true
+}
+
+variable "airtel_role_acr" {
+  description = "Cloud IAM role ACR to assume via STS"
+  type        = string
+  default     = ""
 }
 
 variable "organization" {

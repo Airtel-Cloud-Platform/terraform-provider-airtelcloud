@@ -31,6 +31,7 @@ type Client struct {
 	AvailabilityZone string
 	HTTPClient       *http.Client
 	UserAgent        string
+	iamAuth          *iamAuthSession
 }
 
 // APIError represents an error response from the API
@@ -70,8 +71,14 @@ func (e *APIError) Error() string {
 	return fmt.Sprintf("API Error %d: %s (code: %d)", e.StatusCode, e.Message, e.Code)
 }
 
-// NewClient creates a new Airtel Cloud API client
+// NewClient creates a new Airtel Cloud API client using legacy Ce-Auth HMAC authentication.
 func NewClient(endpoint, apiKey, apiSecret, region, organization, projectName, subnetID string) (*Client, error) {
+	return NewClientWithIAM(endpoint, apiKey, apiSecret, region, organization, projectName, subnetID, nil)
+}
+
+// NewClientWithIAM creates a new Airtel Cloud API client. When iamCfg is non-nil,
+// requests are signed with Cloud IAM APC SigV4 instead of legacy Ce-Auth.
+func NewClientWithIAM(endpoint, apiKey, apiSecret, region, organization, projectName, subnetID string, iamCfg *IAMAuthConfig) (*Client, error) {
 	if apiKey == "" {
 		return nil, fmt.Errorf("API key is required")
 	}
@@ -84,15 +91,19 @@ func NewClient(endpoint, apiKey, apiSecret, region, organization, projectName, s
 		return nil, fmt.Errorf("invalid API endpoint: %w", err)
 	}
 
-	return &Client{
-		BaseURL:      baseURL,
-		APIKey:       apiKey,
-		APISecret:    apiSecret,
-		Region:       region,
-		Organization: organization,
-		ProjectName:  projectName,
-		SubnetID:     subnetID,
-		HTTPClient: &http.Client{
+	var iamSession *iamAuthSession
+	var httpClient *http.Client
+	if iamCfg != nil {
+		iamSession, err = newIAMAuthSession(apiKey, apiSecret, *iamCfg)
+		if err != nil {
+			return nil, err
+		}
+		httpClient, err = newIAMHTTPClient(baseURL, iamCfg)
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		httpClient = &http.Client{
 			Timeout: 120 * time.Second,
 			CheckRedirect: func(req *http.Request, via []*http.Request) error {
 				// Some backend flows redirect to internal service DNS names such as
@@ -104,8 +115,20 @@ func NewClient(endpoint, apiKey, apiSecret, region, organization, projectName, s
 				}
 				return nil
 			},
-		},
-		UserAgent: "terraform-provider-airtelcloud/0.3.0",
+		}
+	}
+
+	return &Client{
+		BaseURL:      baseURL,
+		APIKey:       apiKey,
+		APISecret:    apiSecret,
+		Region:       region,
+		Organization: organization,
+		ProjectName:  projectName,
+		SubnetID:     subnetID,
+		HTTPClient:   httpClient,
+		UserAgent:    "terraform-provider-airtelcloud/0.3.0",
+		iamAuth:      iamSession,
 	}, nil
 }
 
@@ -150,41 +173,32 @@ func normalizePath(path string) string {
 	return "/api" + path
 }
 
-// doRequest performs an HTTP request with proper authentication and error handling
-func (c *Client) doRequest(ctx context.Context, method, path string, body interface{}) (*http.Response, error) {
+// resolveURL resolves a request path against c.BaseURL while preserving any
+// gateway path prefix configured on BaseURL (for example, "/cmp-api").
+func (c *Client) resolveURL(path string) (*url.URL, error) {
 	path = normalizePath(path)
 
-	// Parse the path to properly handle query strings
 	rel, err := url.Parse(path)
 	if err != nil {
 		return nil, fmt.Errorf("invalid path: %w", err)
 	}
-	u := c.BaseURL.ResolveReference(rel)
 
-	var buf io.ReadWriter
-	var contentType string
-
-	if body != nil {
-		buf = new(bytes.Buffer)
-		err := json.NewEncoder(buf).Encode(body)
-		if err != nil {
-			return nil, err
+	basePath := strings.TrimRight(c.BaseURL.Path, "/")
+	if basePath != "" && strings.HasPrefix(rel.Path, "/") && !strings.HasPrefix(rel.Path, basePath+"/") && rel.Path != basePath {
+		rel.Path = basePath + rel.Path
+		if rel.RawPath != "" {
+			rel.RawPath = basePath + rel.RawPath
 		}
-		contentType = "application/json"
 	}
 
-	req, err := http.NewRequestWithContext(ctx, method, u.String(), buf)
-	if err != nil {
-		return nil, err
-	}
+	return c.BaseURL.ResolveReference(rel), nil
+}
 
-	if contentType != "" {
-		req.Header.Set("Content-Type", contentType)
-	}
-
+// applyHeadersAndAuth sets standard Airtel Cloud headers and applies either
+// Cloud IAM APC SigV4 signing or legacy Ce-Auth HMAC authentication.
+func (c *Client) applyHeadersAndAuth(ctx context.Context, req *http.Request, body []byte, includeXAZ bool) error {
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", c.UserAgent)
-	req.Header.Set("Ce-Auth", c.generateHMACAuth())
 	req.Header.Set("ce-region", c.Region)
 
 	// Add organization headers if specified
@@ -206,24 +220,72 @@ func (c *Client) doRequest(ctx context.Context, method, path string, body interf
 	// Add availability zone header if specified
 	if c.AvailabilityZone != "" {
 		req.Header.Set("ce-availability-zone", c.AvailabilityZone)
-		req.Header.Set("x-az", c.AvailabilityZone)
+		if includeXAZ {
+			req.Header.Set("x-az", c.AvailabilityZone)
+		}
+	}
+
+	if c.iamAuth != nil {
+		cellID := c.iamAuth.cfg.CellID
+		if cellID == "" {
+			cellID = c.ProjectName
+		}
+		if cellID != "" {
+			req.Header.Set("Cellid", cellID)
+		}
+		return c.iamAuth.signRequest(ctx, req, body)
+	}
+
+	req.Header.Set("Ce-Auth", c.generateHMACAuth())
+	return nil
+}
+
+// doRequest performs an HTTP request with proper authentication and error handling
+func (c *Client) doRequest(ctx context.Context, method, path string, body interface{}) (*http.Response, error) {
+	u, err := c.resolveURL(path)
+	if err != nil {
+		return nil, err
+	}
+
+	var bodyBytes []byte
+	var bodyReader io.Reader
+	var contentType string
+
+	if body != nil {
+		bodyBytes, err = json.Marshal(body)
+		if err != nil {
+			return nil, err
+		}
+		bodyReader = bytes.NewReader(bodyBytes)
+		contentType = "application/json"
+	}
+
+	req, err := http.NewRequestWithContext(ctx, method, u.String(), bodyReader)
+	if err != nil {
+		return nil, err
+	}
+
+	if contentType != "" {
+		req.Header.Set("Content-Type", contentType)
+	}
+
+	if err := c.applyHeadersAndAuth(ctx, req, bodyBytes, true); err != nil {
+		return nil, err
 	}
 
 	// Log request details in debug mode
 	tflog.Debug(ctx, "Making API request", map[string]interface{}{
 		"method":       method,
 		"url":          u.String(),
-		"headers":      req.Header,
+		"headers":      redactHeaders(req.Header),
 		"content_type": contentType,
 	})
 
 	// Log request body in debug mode (excluding sensitive data)
-	if body != nil && buf != nil {
-		if bodyBytes, ok := buf.(*bytes.Buffer); ok {
-			tflog.Debug(ctx, "Request body", map[string]interface{}{
-				"body": bodyBytes.String(),
-			})
-		}
+	if len(bodyBytes) > 0 {
+		tflog.Debug(ctx, "Request body", map[string]interface{}{
+			"body": string(bodyBytes),
+		})
 	}
 
 	resp, err := c.HTTPClient.Do(req)
@@ -276,14 +338,10 @@ func (c *Client) doRequest(ctx context.Context, method, path string, body interf
 
 // doFormRequest performs an HTTP request with form-data encoding
 func (c *Client) doFormRequest(ctx context.Context, method, path string, formData map[string]interface{}) (*http.Response, error) {
-	path = normalizePath(path)
-
-	// Parse the path to properly handle query strings
-	rel, err := url.Parse(path)
+	u, err := c.resolveURL(path)
 	if err != nil {
-		return nil, fmt.Errorf("invalid path: %w", err)
+		return nil, err
 	}
-	u := c.BaseURL.ResolveReference(rel)
 
 	var buf bytes.Buffer
 	writer := multipart.NewWriter(&buf)
@@ -297,67 +355,47 @@ func (c *Client) doFormRequest(ctx context.Context, method, path string, formDat
 		switch v := value.(type) {
 		case string:
 			if v != "" {
-				writer.WriteField(key, v)
+				_ = writer.WriteField(key, v)
 			}
 		case []string:
 			for _, item := range v {
 				if item != "" {
-					writer.WriteField(key, item)
+					_ = writer.WriteField(key, item)
 				}
 			}
 		case int:
-			writer.WriteField(key, fmt.Sprintf("%d", v))
+			_ = writer.WriteField(key, fmt.Sprintf("%d", v))
 		case int64:
-			writer.WriteField(key, fmt.Sprintf("%d", v))
+			_ = writer.WriteField(key, fmt.Sprintf("%d", v))
 		case bool:
-			writer.WriteField(key, fmt.Sprintf("%t", v))
+			_ = writer.WriteField(key, fmt.Sprintf("%t", v))
 		case fmt.Stringer:
-			writer.WriteField(key, v.String())
+			_ = writer.WriteField(key, v.String())
 		default:
-			writer.WriteField(key, fmt.Sprintf("%v", v))
+			_ = writer.WriteField(key, fmt.Sprintf("%v", v))
 		}
 	}
 
-	writer.Close()
+	if err := writer.Close(); err != nil {
+		return nil, fmt.Errorf("close multipart writer: %w", err)
+	}
 
-	req, err := http.NewRequestWithContext(ctx, method, u.String(), &buf)
+	bodyBytes := buf.Bytes()
+	req, err := http.NewRequestWithContext(ctx, method, u.String(), bytes.NewReader(bodyBytes))
 	if err != nil {
 		return nil, err
 	}
 
 	req.Header.Set("Content-Type", writer.FormDataContentType())
-	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", c.UserAgent)
-	req.Header.Set("Ce-Auth", c.generateHMACAuth())
-	req.Header.Set("ce-region", c.Region)
-
-	// Add organization headers if specified
-	if c.Organization != "" {
-		req.Header.Set("organisation-name", c.Organization)
-		req.Header.Set("organisation-id", c.Organization)
-	}
-
-	// Add project name header if specified
-	if c.ProjectName != "" {
-		req.Header.Set("Project-Name", c.ProjectName)
-	}
-
-	// Add subnet-id header if specified (required by volume API for provider lookup)
-	if c.SubnetID != "" {
-		req.Header.Set("subnet-id", c.SubnetID)
-	}
-
-	// Add availability zone header if specified
-	if c.AvailabilityZone != "" {
-		req.Header.Set("ce-availability-zone", c.AvailabilityZone)
-		req.Header.Set("x-az", c.AvailabilityZone)
+	if err := c.applyHeadersAndAuth(ctx, req, bodyBytes, true); err != nil {
+		return nil, err
 	}
 
 	// Log form request details in debug mode
 	tflog.Debug(ctx, "Making form API request", map[string]interface{}{
 		"method":       method,
 		"url":          u.String(),
-		"headers":      req.Header,
+		"headers":      redactHeaders(req.Header),
 		"form_fields":  redactFormData(formData),
 		"content_type": writer.FormDataContentType(),
 	})
@@ -608,14 +646,10 @@ func redactFormData(formData map[string]interface{}) map[string]interface{} {
 }
 
 func (c *Client) doURLEncodedFormRequest(ctx context.Context, method, path string, formData map[string]interface{}) (*http.Response, error) {
-	path = normalizePath(path)
-
-	// Parse the path to properly handle query strings
-	rel, err := url.Parse(path)
+	u, err := c.resolveURL(path)
 	if err != nil {
-		return nil, fmt.Errorf("invalid path: %w", err)
+		return nil, err
 	}
-	u := c.BaseURL.ResolveReference(rel)
 
 	values := url.Values{}
 
@@ -649,45 +683,23 @@ func (c *Client) doURLEncodedFormRequest(ctx context.Context, method, path strin
 		}
 	}
 
-	body := strings.NewReader(values.Encode())
+	bodyBytes := []byte(values.Encode())
 
-	req, err := http.NewRequestWithContext(ctx, method, u.String(), body)
+	req, err := http.NewRequestWithContext(ctx, method, u.String(), bytes.NewReader(bodyBytes))
 	if err != nil {
 		return nil, err
 	}
 
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", c.UserAgent)
-	req.Header.Set("Ce-Auth", c.generateHMACAuth())
-	req.Header.Set("ce-region", c.Region)
-
-	// Add organization headers if specified
-	if c.Organization != "" {
-		req.Header.Set("organisation-name", c.Organization)
-		req.Header.Set("organisation-id", c.Organization)
-	}
-
-	// Add project name header if specified
-	if c.ProjectName != "" {
-		req.Header.Set("Project-Name", c.ProjectName)
-	}
-
-	// Add subnet-id header if specified (required by volume API for provider lookup)
-	if c.SubnetID != "" {
-		req.Header.Set("subnet-id", c.SubnetID)
-	}
-
-	// Add availability zone header if specified
-	if c.AvailabilityZone != "" {
-		req.Header.Set("ce-availability-zone", c.AvailabilityZone)
+	if err := c.applyHeadersAndAuth(ctx, req, bodyBytes, false); err != nil {
+		return nil, err
 	}
 
 	// Log URL-encoded form request details in debug mode
 	tflog.Debug(ctx, "Making URL-encoded form API request", map[string]interface{}{
 		"method":       method,
 		"url":          u.String(),
-		"headers":      req.Header,
+		"headers":      redactHeaders(req.Header),
 		"form_fields":  redactFormData(formData),
 		"content_type": "application/x-www-form-urlencoded",
 	})
@@ -933,51 +945,33 @@ func (c *Client) PatchWithQueryParams(ctx context.Context, path string, params u
 
 // doQueryParamRequest performs an HTTP request with parameters encoded in the URL query string
 func (c *Client) doQueryParamRequest(ctx context.Context, method, path string, params url.Values) (*http.Response, error) {
-	path = normalizePath(path)
-
-	rel, err := url.Parse(path)
+	u, err := c.resolveURL(path)
 	if err != nil {
-		return nil, fmt.Errorf("invalid path: %w", err)
+		return nil, err
 	}
 
 	// Merge any existing query params with the provided ones
-	existingParams := rel.Query()
+	existingParams := u.Query()
 	for k, vals := range params {
 		for _, v := range vals {
 			existingParams.Add(k, v)
 		}
 	}
-	rel.RawQuery = existingParams.Encode()
-
-	u := c.BaseURL.ResolveReference(rel)
+	u.RawQuery = existingParams.Encode()
 
 	req, err := http.NewRequestWithContext(ctx, method, u.String(), nil)
 	if err != nil {
 		return nil, err
 	}
 
-	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", c.UserAgent)
-	req.Header.Set("Ce-Auth", c.generateHMACAuth())
-	req.Header.Set("ce-region", c.Region)
-
-	if c.Organization != "" {
-		req.Header.Set("organisation-name", c.Organization)
-		req.Header.Set("organisation-id", c.Organization)
-	}
-	if c.ProjectName != "" {
-		req.Header.Set("Project-Name", c.ProjectName)
-	}
-	if c.SubnetID != "" {
-		req.Header.Set("subnet-id", c.SubnetID)
-	}
-	if c.AvailabilityZone != "" {
-		req.Header.Set("ce-availability-zone", c.AvailabilityZone)
+	if err := c.applyHeadersAndAuth(ctx, req, nil, false); err != nil {
+		return nil, err
 	}
 
 	tflog.Debug(ctx, "Making query param API request", map[string]interface{}{
-		"method": method,
-		"url":    u.String(),
+		"method":  method,
+		"url":     u.String(),
+		"headers": redactHeaders(req.Header),
 	})
 
 	resp, err := c.HTTPClient.Do(req)
