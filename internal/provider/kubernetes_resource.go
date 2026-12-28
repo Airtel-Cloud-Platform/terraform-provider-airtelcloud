@@ -23,6 +23,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 
 	"github.com/Airtel-Cloud-Platform/terraform-provider-airtelcloud/internal/client"
@@ -48,36 +49,36 @@ type KubernetesResource struct {
 }
 
 type KubernetesResourceModel struct {
-	ID                   types.String              `tfsdk:"id"`
-	Name                 types.String              `tfsdk:"name"`
-	Description          types.String              `tfsdk:"description"`
-	K8sName              types.String              `tfsdk:"k8s_name"`
-	KubernetesVersion    types.String              `tfsdk:"kubernetes_version"`
-	NetworkingName       types.String              `tfsdk:"networking_name"`
-	NetworkingVersion    types.String              `tfsdk:"networking_version"`
-	WorkerNodes          types.Int64               `tfsdk:"worker_nodes"`
-	AvailabilityZone     types.String              `tfsdk:"availability_zone"`
-	OSDistribution       types.String              `tfsdk:"os_distribution"`
-	ProviderType         types.String              `tfsdk:"provider_type"`
-	ControlPlaneProvider types.String              `tfsdk:"control_plane_provider"`
-	VPCName              types.String              `tfsdk:"vpc_name"`
-	NodePools            []KubernetesNodePoolModel `tfsdk:"node_pools"`
-	State                types.String              `tfsdk:"state"`
-	CreatedBy            types.String              `tfsdk:"created_by"`
-	Timeouts             timeouts.Value            `tfsdk:"timeouts"`
+	ID                   types.String   `tfsdk:"id"`
+	Name                 types.String   `tfsdk:"name"`
+	Description          types.String   `tfsdk:"description"`
+	K8sName              types.String   `tfsdk:"k8s_name"`
+	KubernetesVersion    types.String   `tfsdk:"kubernetes_version"`
+	NetworkingName       types.String   `tfsdk:"networking_name"`
+	NetworkingVersion    types.String   `tfsdk:"networking_version"`
+	WorkerNodes          types.Int64    `tfsdk:"worker_nodes"`
+	AvailabilityZone     types.String   `tfsdk:"availability_zone"`
+	OSDistribution       types.String   `tfsdk:"os_distribution"`
+	ProviderType         types.String   `tfsdk:"provider_type"`
+	ControlPlaneProvider types.String   `tfsdk:"control_plane_provider"`
+	VPCName              types.String   `tfsdk:"vpc_name"`
+	NodePools            types.List     `tfsdk:"node_pools"`
+	State                types.String   `tfsdk:"state"`
+	CreatedBy            types.String   `tfsdk:"created_by"`
+	Timeouts             timeouts.Value `tfsdk:"timeouts"`
 }
 
 type KubernetesNodePoolModel struct {
-	Flavor           types.String                `tfsdk:"flavor"`
-	FlavorType       types.String                `tfsdk:"flavor_type"`
-	SubnetName       types.String                `tfsdk:"subnet_name"`
-	AvailabilityZone types.String                `tfsdk:"availability_zone"`
-	DesiredNodes     types.Int64                 `tfsdk:"desired_nodes"`
-	Count            types.Int64                 `tfsdk:"count"`
-	Autoscaling      *KubernetesAutoscalingModel `tfsdk:"autoscaling"`
-	Labels           []KubernetesMetaOpModel     `tfsdk:"labels"`
-	Annotations      []KubernetesMetaOpModel     `tfsdk:"annotations"`
-	Taints           []KubernetesTaintModel      `tfsdk:"taints"`
+	Flavor           types.String `tfsdk:"flavor"`
+	FlavorType       types.String `tfsdk:"flavor_type"`
+	SubnetName       types.String `tfsdk:"subnet_name"`
+	AvailabilityZone types.String `tfsdk:"availability_zone"`
+	DesiredNodes     types.Int64  `tfsdk:"desired_nodes"`
+	Count            types.Int64  `tfsdk:"count"`
+	Autoscaling      types.Object `tfsdk:"autoscaling"`
+	Labels           types.List   `tfsdk:"labels"`
+	Annotations      types.List   `tfsdk:"annotations"`
+	Taints           types.List   `tfsdk:"taints"`
 }
 
 type KubernetesAutoscalingModel struct {
@@ -359,13 +360,41 @@ func (r *KubernetesResource) ValidateConfig(ctx context.Context, req resource.Va
 		return
 	}
 
-	for i, pool := range data.NodePools {
+	if data.NodePools.IsNull() || data.NodePools.IsUnknown() {
+		return
+	}
+
+	var poolObjs []types.Object
+	resp.Diagnostics.Append(data.NodePools.ElementsAs(ctx, &poolObjs, false)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	for i, poolObj := range poolObjs {
+		if poolObj.IsNull() || poolObj.IsUnknown() {
+			continue
+		}
+
+		var pool KubernetesNodePoolModel
+		resp.Diagnostics.Append(poolObj.As(ctx, &pool, basetypes.ObjectAsOptions{})...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+
 		autoscalingEnabled := false
-		if pool.Autoscaling != nil {
-			if pool.Autoscaling.Enabled.IsUnknown() {
+		if !pool.Autoscaling.IsNull() {
+			if pool.Autoscaling.IsUnknown() {
 				continue
 			}
-			autoscalingEnabled = pool.Autoscaling.Enabled.IsNull() || pool.Autoscaling.Enabled.ValueBool()
+			var autoscaling KubernetesAutoscalingModel
+			resp.Diagnostics.Append(pool.Autoscaling.As(ctx, &autoscaling, basetypes.ObjectAsOptions{})...)
+			if resp.Diagnostics.HasError() {
+				return
+			}
+			if autoscaling.Enabled.IsUnknown() {
+				continue
+			}
+			autoscalingEnabled = autoscaling.Enabled.IsNull() || autoscaling.Enabled.ValueBool()
 		}
 		if pool.DesiredNodes.IsUnknown() || pool.Count.IsUnknown() {
 			continue
@@ -419,13 +448,23 @@ func (r *KubernetesResource) Create(ctx context.Context, req resource.CreateRequ
 		return
 	}
 
-	subnetIDs, resolveDiags := r.resolveKubernetesSubnetIDs(ctx, &data)
+	pools, poolDiags := kubernetesNodePools(ctx, data.NodePools)
+	resp.Diagnostics.Append(poolDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	subnetIDs, resolveDiags := r.resolveKubernetesSubnetIDs(ctx, &data, pools)
 	resp.Diagnostics.Append(resolveDiags...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	createReq := buildKubernetesCreateRequest(&data, subnetIDs)
+	createReq, buildDiags := buildKubernetesCreateRequest(ctx, &data, pools, subnetIDs)
+	resp.Diagnostics.Append(buildDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	azClient := r.client.WithAvailabilityZone(data.AvailabilityZone.ValueString())
 	if err := azClient.CreateKubernetesCluster(ctx, createReq); err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to create kubernetes cluster, got error: %s", err))
@@ -438,7 +477,10 @@ func (r *KubernetesResource) Create(ctx context.Context, req resource.CreateRequ
 		return
 	}
 
-	applyKubernetesClusterToState(&data, ready)
+	resp.Diagnostics.Append(applyKubernetesClusterToState(ctx, &data, ready)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	tflog.Trace(ctx, "created kubernetes resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -478,7 +520,10 @@ func (r *KubernetesResource) Read(ctx context.Context, req resource.ReadRequest,
 		return
 	}
 
-	applyKubernetesClusterToState(&data, cluster)
+	resp.Diagnostics.Append(applyKubernetesClusterToState(ctx, &data, cluster)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -531,14 +576,14 @@ func (r *KubernetesResource) ImportState(ctx context.Context, req resource.Impor
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
 }
 
-func (r *KubernetesResource) resolveKubernetesSubnetIDs(ctx context.Context, data *KubernetesResourceModel) (map[string]string, diag.Diagnostics) {
+func (r *KubernetesResource) resolveKubernetesSubnetIDs(ctx context.Context, data *KubernetesResourceModel, pools []KubernetesNodePoolModel) (map[string]string, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	ids := make(map[string]string, len(data.NodePools))
+	ids := make(map[string]string, len(pools))
 	vpcName := ""
 	if !data.VPCName.IsNull() && !data.VPCName.IsUnknown() {
 		vpcName = data.VPCName.ValueString()
 	}
-	for i, pool := range data.NodePools {
+	for i, pool := range pools {
 		name := pool.SubnetName.ValueString()
 		id, err := r.client.ResolveSubnetIDByName(ctx, name, vpcName)
 		if err != nil {
@@ -554,11 +599,12 @@ func (r *KubernetesResource) resolveKubernetesSubnetIDs(ctx context.Context, dat
 	return ids, diags
 }
 
-func buildKubernetesCreateRequest(data *KubernetesResourceModel, subnetIDs map[string]string) *models.CreateKubernetesClusterRequest {
+func buildKubernetesCreateRequest(ctx context.Context, data *KubernetesResourceModel, pools []KubernetesNodePoolModel, subnetIDs map[string]string) (*models.CreateKubernetesClusterRequest, diag.Diagnostics) {
+	var diags diag.Diagnostics
 	az := data.AvailabilityZone.ValueString()
-	pools := make(map[string]models.KubernetesNodePool, len(data.NodePools))
+	poolReqs := make(map[string]models.KubernetesNodePool, len(pools))
 	workerSum := 0
-	for i, pool := range data.NodePools {
+	for i, pool := range pools {
 		poolAZ := az
 		if !pool.AvailabilityZone.IsNull() && !pool.AvailabilityZone.IsUnknown() && pool.AvailabilityZone.ValueString() != "" {
 			poolAZ = pool.AvailabilityZone.ValueString()
@@ -579,20 +625,36 @@ func buildKubernetesCreateRequest(data *KubernetesResourceModel, subnetIDs map[s
 		if !pool.FlavorType.IsNull() && !pool.FlavorType.IsUnknown() {
 			item.GroupName = pool.FlavorType.ValueString()
 		}
-		if pool.Autoscaling != nil && !pool.Autoscaling.MaxNodes.IsUnknown() {
-			enabled := true
-			if !pool.Autoscaling.Enabled.IsNull() && !pool.Autoscaling.Enabled.IsUnknown() {
-				enabled = pool.Autoscaling.Enabled.ValueBool()
+		if !pool.Autoscaling.IsNull() && !pool.Autoscaling.IsUnknown() {
+			var autoscaling KubernetesAutoscalingModel
+			diags.Append(pool.Autoscaling.As(ctx, &autoscaling, basetypes.ObjectAsOptions{})...)
+			if diags.HasError() {
+				return nil, diags
 			}
-			item.Autoscaling = &models.KubernetesAutoscaling{
-				Enabled:  enabled,
-				MaxNodes: int(pool.Autoscaling.MaxNodes.ValueInt64()),
+			if !autoscaling.MaxNodes.IsUnknown() {
+				enabled := true
+				if !autoscaling.Enabled.IsNull() && !autoscaling.Enabled.IsUnknown() {
+					enabled = autoscaling.Enabled.ValueBool()
+				}
+				item.Autoscaling = &models.KubernetesAutoscaling{
+					Enabled:  enabled,
+					MaxNodes: int(autoscaling.MaxNodes.ValueInt64()),
+				}
 			}
 		}
-		item.Labels = kubernetesMetaOpsFromModel(pool.Labels)
-		item.Annotations = kubernetesMetaOpsFromModel(pool.Annotations)
-		item.Taints = kubernetesTaintsFromModel(pool.Taints)
-		pools[poolKey] = item
+		labels, labelDiags := kubernetesMetaOpsFromList(ctx, pool.Labels)
+		diags.Append(labelDiags...)
+		annotations, annDiags := kubernetesMetaOpsFromList(ctx, pool.Annotations)
+		diags.Append(annDiags...)
+		taints, taintDiags := kubernetesTaintsFromList(ctx, pool.Taints)
+		diags.Append(taintDiags...)
+		if diags.HasError() {
+			return nil, diags
+		}
+		item.Labels = labels
+		item.Annotations = annotations
+		item.Taints = taints
+		poolReqs[poolKey] = item
 	}
 
 	hasAutoscalingFromZero := workerSum == 0
@@ -622,17 +684,18 @@ func buildKubernetesCreateRequest(data *KubernetesResourceModel, subnetIDs map[s
 			BYOH: &models.KubernetesBYOHProvider{
 				MasterHostGroup:      "",
 				ControlPlaneProvider: data.ControlPlaneProvider.ValueString(),
-				NodePools:            pools,
+				NodePools:            poolReqs,
 			},
 		},
 		RequiredSchedulingTags: map[string]string{
 			"availabilityZone": az,
 		},
 	}
-	return req
+	return req, diags
 }
 
-func applyKubernetesClusterToState(data *KubernetesResourceModel, cluster *models.KubernetesCluster) {
+func applyKubernetesClusterToState(ctx context.Context, data *KubernetesResourceModel, cluster *models.KubernetesCluster) diag.Diagnostics {
+	var diags diag.Diagnostics
 	name := cluster.ClusterName()
 	if name == "" {
 		name = data.Name.ValueString()
@@ -673,17 +736,32 @@ func applyKubernetesClusterToState(data *KubernetesResourceModel, cluster *model
 		data.KubernetesVersion = types.StringValue(cluster.K8sVersion)
 	}
 
-	az := data.AvailabilityZone.ValueString()
-	for i := range data.NodePools {
-		data.NodePools[i].normalizeNodeCount()
-		if data.NodePools[i].AvailabilityZone.IsNull() || data.NodePools[i].AvailabilityZone.IsUnknown() || data.NodePools[i].AvailabilityZone.ValueString() == "" {
-			data.NodePools[i].AvailabilityZone = types.StringValue(az)
+	var pools []KubernetesNodePoolModel
+	if !data.NodePools.IsNull() && !data.NodePools.IsUnknown() {
+		var poolDiags diag.Diagnostics
+		pools, poolDiags = kubernetesNodePools(ctx, data.NodePools)
+		diags.Append(poolDiags...)
+		if diags.HasError() {
+			return diags
+		}
+
+		az := data.AvailabilityZone.ValueString()
+		for i := range pools {
+			pools[i].normalizeNodeCount()
+			if pools[i].AvailabilityZone.IsNull() || pools[i].AvailabilityZone.IsUnknown() || pools[i].AvailabilityZone.ValueString() == "" {
+				pools[i].AvailabilityZone = types.StringValue(az)
+			}
+		}
+
+		diags.Append(setKubernetesNodePools(ctx, data, pools)...)
+		if diags.HasError() {
+			return diags
 		}
 	}
 
 	if data.WorkerNodes.IsNull() || data.WorkerNodes.IsUnknown() {
 		sum := int64(0)
-		for _, pool := range data.NodePools {
+		for _, pool := range pools {
 			sum += pool.desiredNodes().ValueInt64()
 		}
 		if sum == 0 {
@@ -691,6 +769,49 @@ func applyKubernetesClusterToState(data *KubernetesResourceModel, cluster *model
 		}
 		data.WorkerNodes = types.Int64Value(sum)
 	}
+	return diags
+}
+
+func kubernetesNodePools(ctx context.Context, list types.List) ([]KubernetesNodePoolModel, diag.Diagnostics) {
+	if list.IsNull() || list.IsUnknown() {
+		return nil, nil
+	}
+	var pools []KubernetesNodePoolModel
+	diags := list.ElementsAs(ctx, &pools, false)
+	return pools, diags
+}
+
+func setKubernetesNodePools(ctx context.Context, data *KubernetesResourceModel, pools []KubernetesNodePoolModel) diag.Diagnostics {
+	list, diags := types.ListValueFrom(ctx, data.NodePools.ElementType(ctx), pools)
+	if diags.HasError() {
+		return diags
+	}
+	data.NodePools = list
+	return nil
+}
+
+func kubernetesMetaOpsFromList(ctx context.Context, list types.List) ([]models.KubernetesMetaOp, diag.Diagnostics) {
+	if list.IsNull() || list.IsUnknown() {
+		return nil, nil
+	}
+	var items []KubernetesMetaOpModel
+	diags := list.ElementsAs(ctx, &items, false)
+	if diags.HasError() {
+		return nil, diags
+	}
+	return kubernetesMetaOpsFromModel(items), nil
+}
+
+func kubernetesTaintsFromList(ctx context.Context, list types.List) ([]models.KubernetesTaintOp, diag.Diagnostics) {
+	if list.IsNull() || list.IsUnknown() {
+		return nil, nil
+	}
+	var items []KubernetesTaintModel
+	diags := list.ElementsAs(ctx, &items, false)
+	if diags.HasError() {
+		return nil, diags
+	}
+	return kubernetesTaintsFromModel(items), nil
 }
 
 func kubernetesMetaOpNested() schema.NestedAttributeObject {
