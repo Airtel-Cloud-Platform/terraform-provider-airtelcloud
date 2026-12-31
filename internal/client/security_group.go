@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"github.com/Airtel-Cloud-Platform/terraform-provider-airtelcloud/internal/models"
 )
@@ -118,8 +119,22 @@ func (c *Client) CreateSecurityGroupRule(ctx context.Context, sgUUID string, req
 		return nil, fmt.Errorf("bulk create returned empty response")
 	}
 
-	// Find the rule with the highest ID — that's the newly created one
-	best := &rules[0]
+	// Prefer matching the created rule by requested attributes (highest ID on ties)
+	// so concurrent rule creations on the same security group do not capture each
+	// other's UUIDs. Fall back to the highest ID if the backend normalized a field.
+	var best *models.SecurityGroupRuleDetail
+	for i := range rules {
+		if matchesSecurityGroupRuleRequest(rules[i], req) {
+			if best == nil || rules[i].ID > best.ID {
+				best = &rules[i]
+			}
+		}
+	}
+	if best != nil {
+		return best, nil
+	}
+
+	best = &rules[0]
 	for i := range rules {
 		if rules[i].ID > best.ID {
 			best = &rules[i]
@@ -127,6 +142,37 @@ func (c *Client) CreateSecurityGroupRule(ctx context.Context, sgUUID string, req
 	}
 
 	return best, nil
+}
+
+func matchesSecurityGroupRuleRequest(rule models.SecurityGroupRuleDetail, req *models.CreateSecurityGroupRuleRequest) bool {
+	if req == nil {
+		return false
+	}
+	if req.Direction != "" && !strings.EqualFold(rule.Direction, req.Direction) {
+		return false
+	}
+	if req.Protocol != "" && !strings.EqualFold(rule.Protocol, req.Protocol) {
+		return false
+	}
+	if req.PortRangeMin != "" && rule.PortRangeMin != req.PortRangeMin {
+		return false
+	}
+	if req.PortRangeMax != "" && rule.PortRangeMax != req.PortRangeMax {
+		return false
+	}
+	if req.RemoteIPPrefix != "" && rule.RemoteIPPrefix != req.RemoteIPPrefix {
+		return false
+	}
+	if req.RemoteGroupID != "" && rule.RemoteGroupID != req.RemoteGroupID {
+		return false
+	}
+	if req.Ethertype != "" && !strings.EqualFold(rule.Ethertype, req.Ethertype) {
+		return false
+	}
+	if req.Description != "" && rule.Description != req.Description {
+		return false
+	}
+	return true
 }
 
 // GetSecurityGroupRule retrieves a specific rule from a security group by UUID.

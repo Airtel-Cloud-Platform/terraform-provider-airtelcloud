@@ -77,12 +77,16 @@ func (r *SecurityGroupRuleResource) Schema(ctx context.Context, req resource.Sch
 				Computed:            true,
 				MarkdownDescription: "The ID of the security group this rule belongs to. Either security_group_id or security_group_name must be specified.",
 				PlanModifiers: []planmodifier.Int64{
-					int64planmodifier.RequiresReplace(),
+					int64planmodifier.RequiresReplaceIfConfigured(),
+					int64planmodifier.UseStateForUnknown(),
 				},
 			},
 			"security_group_name": schema.StringAttribute{
 				Optional:            true,
 				MarkdownDescription: "The name of the security group this rule belongs to. If set, it is resolved to security_group_id. Either security_group_id or security_group_name must be specified.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.RequiresReplace(),
+				},
 			},
 			"security_group_uuid": schema.StringAttribute{
 				Computed:            true,
@@ -299,19 +303,33 @@ func (r *SecurityGroupRuleResource) Read(ctx context.Context, req resource.ReadR
 	data.UUID = types.StringValue(rule.UUID)
 	data.SecurityGroupUUID = types.StringValue(sgUUID)
 	data.Direction = types.StringValue(rule.Direction)
-	data.Protocol = types.StringValue(rule.Protocol)
-	data.PortRangeMin = types.StringValue(rule.PortRangeMin)
-	data.PortRangeMax = types.StringValue(rule.PortRangeMax)
-	data.RemoteIPPrefix = types.StringValue(rule.RemoteIPPrefix)
-	if rule.RemoteGroupID != "" {
-		data.RemoteGroupID = types.StringValue(rule.RemoteGroupID)
-	}
-	data.Ethertype = types.StringValue(rule.Ethertype)
-	data.Description = types.StringValue(rule.Description)
+	data.Protocol = refreshOptionalString(data.Protocol, rule.Protocol)
+	data.PortRangeMin = refreshOptionalString(data.PortRangeMin, rule.PortRangeMin)
+	data.PortRangeMax = refreshOptionalString(data.PortRangeMax, rule.PortRangeMax)
+	data.RemoteIPPrefix = refreshOptionalString(data.RemoteIPPrefix, rule.RemoteIPPrefix)
+	data.RemoteGroupID = refreshOptionalString(data.RemoteGroupID, rule.RemoteGroupID)
+	data.Ethertype = refreshOptionalString(data.Ethertype, rule.Ethertype)
+	data.Description = refreshOptionalString(data.Description, rule.Description)
 	data.Status = types.StringValue(rule.Status)
-	data.ProviderSecurityGroupRuleID = types.StringValue(rule.ProviderSecurityGroupRuleID)
+	if rule.ProviderSecurityGroupRuleID != "" {
+		data.ProviderSecurityGroupRuleID = types.StringValue(rule.ProviderSecurityGroupRuleID)
+	} else if data.ProviderSecurityGroupRuleID.IsNull() || data.ProviderSecurityGroupRuleID.IsUnknown() {
+		data.ProviderSecurityGroupRuleID = types.StringValue("")
+	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+}
+
+// refreshOptionalString preserves null in state when an optional string attribute
+// was omitted in config and the API returns null/empty, avoiding false replacement diffs.
+func refreshOptionalString(current types.String, apiVal string) types.String {
+	if apiVal != "" {
+		return types.StringValue(apiVal)
+	}
+	if current.IsNull() {
+		return types.StringNull()
+	}
+	return types.StringValue("")
 }
 
 func (r *SecurityGroupRuleResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {

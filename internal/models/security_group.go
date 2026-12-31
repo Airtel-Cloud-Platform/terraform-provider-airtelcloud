@@ -1,5 +1,7 @@
 package models
 
+import "encoding/json"
+
 // SecurityGroupDetail represents the full security group response from the network API
 type SecurityGroupDetail struct {
 	ID                int                       `json:"id"`
@@ -11,7 +13,27 @@ type SecurityGroupDetail struct {
 	AZRegion          string                    `json:"az_region"`
 	Created           string                    `json:"created"`
 	Updated           string                    `json:"updated"`
-	Rules             []SecurityGroupRuleDetail `json:"security_group_rules"`
+	Rules             []SecurityGroupRuleDetail `json:"security_group_rule_security_group"`
+}
+
+// UnmarshalJSON decodes security group details, reading rules from the live API key
+// "security_group_rule_security_group" and falling back to "security_group_rules"
+// when the primary key is absent.
+func (s *SecurityGroupDetail) UnmarshalJSON(data []byte) error {
+	type alias SecurityGroupDetail
+	aux := struct {
+		*alias
+		LegacyRules []SecurityGroupRuleDetail `json:"security_group_rules"`
+	}{
+		alias: (*alias)(s),
+	}
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if len(s.Rules) == 0 && len(aux.LegacyRules) > 0 {
+		s.Rules = aux.LegacyRules
+	}
+	return nil
 }
 
 // SecurityGroupRuleDetail represents a security group rule from the network API
