@@ -27,7 +27,6 @@ type CreateLBServiceRequest struct {
 	NetworkID   string `form:"network_id"`
 	VPCID       string `form:"vpc_id"`
 	VPCName     string `form:"vpc_name"`
-	HA          bool   `form:"ha,omitempty"`
 }
 
 // LBVip represents a VIP port allocated for an LB service (API response)

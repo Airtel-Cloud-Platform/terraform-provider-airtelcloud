@@ -51,7 +51,6 @@ resource "airtelcloud_lb_service" "example" {
   vpc_name    = "copper-vpc01"
   # Either subnet_id or subnet_name must be set; the name is resolved within the VPC above.
   subnet_name = "test-subnet-3"
-  ha          = false
 
   timeouts {
     create = "15m"

@@ -2,26 +2,36 @@
 page_title: "airtelcloud_lb_service Resource - Airtel Cloud"
 subcategory: "Networking"
 description: |-
-  Manages an Airtel Cloud load balancer service.
+  Creates an Airtel Cloud load balancer service.
 ---
 
-**# airtelcloud_lb_service (Resource)**
+# airtelcloud_lb_service (Resource)
 
-Manages an Airtel Cloud load balancer service.
+Creates a load balancer that spreads incoming traffic across your servers.
 
-A load balancer service distributes incoming network traffic across backend resources and provides a single endpoint for applications and services.
+Pick the VPC and subnet by the names you see in the console (`vpc_name` and `subnet_name`). Airtel Cloud automatically sets up high availability and selects the load balancer size for you, so you do not need to configure them.
 
-**## Example Usage**
+| Console field | Argument | Required |
+|---|---|---|
+| Name | `name` | No |
+| Description | `description` | No |
+| VPC | `vpc_name` (or `vpc_id`) | Yes |
+| Subnet | `subnet_name` (or `subnet_id`) | Yes |
+
+Use a VIP subnet (such as a `Zonal VIP` subnet) for `subnet_name`. After creating the load balancer service, add a VIP with `airtelcloud_lb_vip` and routing rules with `airtelcloud_lb_virtual_server`.
+
+## Example Usage
+
+### Basic load balancer (recommended)
+
+Use the VPC name and subnet name shown in the console:
 
 ```terraform
 resource "airtelcloud_lb_service" "example" {
   name        = "my-lb-service"
   description = "Production load balancer"
-
   vpc_name    = "my-vpc"
-  subnet_name = "my-subnet"
-
-  ha = false
+  subnet_name = "my-vip-subnet"
 
   timeouts {
     create = "15m"
@@ -30,171 +40,64 @@ resource "airtelcloud_lb_service" "example" {
 }
 ```
 
-**## Argument Reference**
+### Using IDs instead of names
 
-**### Required**
-
-* `name` (String) - The name of the load balancer service.
-
-  Example:
-
-  ```terraform
-  name = "my-lb-service"
-  ```
-
-* `vpc_name` (String) - The name of the VPC in which the load balancer service is created.
-
-  Example:
-
-  ```terraform
-  vpc_name = "my-vpc"
-  ```
-
-* `subnet_name` (String) - The name of the subnet associated with the load balancer service.
-
-  Example:
-
-  ```terraform
-  subnet_name = "my-subnet"
-  ```
-
-**### Optional**
-
-* `description` (String) - A description for the load balancer service.
-
-  Example:
-
-  ```terraform
-  description = "Production load balancer"
-  ```
-
-* `ha` (Boolean) - Determines whether High Availability (HA) is enabled for the load balancer service.
-
-  Set to `true` to enable HA:
-
-  ```terraform
-  ha = true
-  ```
-
-  Set to `false` to disable HA:
-
-  ```terraform
-  ha = false
-  ```
-
-  Enable HA when the workload requires higher availability and resilience.
-
-**## Network Configuration**
-
-The load balancer service requires a VPC and subnet.
-
-The VPC is specified using `vpc_name`:
+If you already have the VPC ID and subnet ID (for example from another Terraform resource), use `vpc_id` and `subnet_id`:
 
 ```terraform
-vpc_name = "my-vpc"
-```
-
-The subnet is specified using `subnet_name`:
-
-```terraform
-subnet_name = "my-subnet"
-```
-
-Both values are required to identify where the load balancer service should be created.
-
-> **Important:** `vpc_name` and `subnet_name` are required for creating a load balancer service.
-
-**## High Availability**
-
-The `ha` argument controls whether High Availability is enabled for the load balancer service.
-
-For workloads that require higher availability and resilience:
-
-```terraform
-ha = true
-```
-
-For workloads that do not require HA:
-
-```terraform
-ha = false
-```
-
-**## Timeouts**
-
-The `timeouts` block controls how long Terraform waits for load balancer operations to complete.
-
-Supported operations are:
-
-* `create` - Maximum time Terraform waits for the load balancer service to be created.
-* `delete` - Maximum time Terraform waits for the load balancer service to be deleted.
-
-Example:
-
-```terraform
-timeouts {
-  create = "15m"
-  delete = "10m"
+resource "airtelcloud_lb_service" "by_id" {
+  name      = "my-lb-service"
+  vpc_id    = airtelcloud_vpc.main.id
+  subnet_id = airtelcloud_subnet.zonal_vip.id
 }
 ```
 
-The timeout values use Terraform duration syntax.
+## What happens if you change something later
 
-**## Complete Example**
+Any change to `name`, `description`, `vpc_name`, `vpc_id`, `subnet_name`, or `subnet_id` deletes the existing load balancer and creates a new one.
 
-```terraform
-resource "airtelcloud_lb_service" "production" {
-  name        = "production-lb"
-  description = "Production application load balancer"
+Create waits until the load balancer is `Active` (or `Created`). Delete waits until it is removed. Both wait up to 10 minutes by default; increase `timeouts` if needed.
 
-  vpc_name    = "production-vpc"
-  subnet_name = "production-subnet"
+## Argument Reference
 
-  ha = true
+### Required
 
-  timeouts {
-    create = "15m"
-    delete = "10m"
-  }
-}
-```
+Set one VPC argument and one subnet argument (do not set both name and ID for the same one):
 
-**## Attribute Reference**
+- `vpc_name` (String) - VPC name shown in the console. Cannot be used with `vpc_id`.
+- `vpc_id` (String) - VPC ID. Cannot be used with `vpc_name`.
+- `subnet_name` (String) - VIP subnet name inside the VPC. Cannot be used with `subnet_id`.
+- `subnet_id` (String) - VIP subnet ID. Cannot be used with `subnet_name`.
 
-In addition to the arguments above, the following attributes are exported:
+### Optional
 
-* `id` (String) - The unique identifier of the load balancer service.
+- `name` (String) - Name for the load balancer.
+- `description` (String) - Short note describing what this load balancer is for.
 
-* `name` (String) - The name of the load balancer service.
+### Timeouts
 
-* `description` (String) - The description of the load balancer service.
+- `create` (String) - How long to wait for creation to finish. Default: `10m`.
+- `delete` (String) - How long to wait for deletion to finish. Default: `10m`.
 
-* `vpc_name` (String) - The name of the associated VPC.
+## Attribute Reference
 
-* `subnet_name` (String) - The name of the associated subnet.
+Values returned by Airtel Cloud after the load balancer is created:
 
-* `ha` (Boolean) - Indicates whether High Availability is enabled.
+- `id` (String) - Load balancer ID. Pass this to `airtelcloud_lb_vip` and `airtelcloud_lb_virtual_server`.
+- `vpc_id` (String) - VPC ID.
+- `subnet_id` (String) - Subnet ID.
+- `flavor_id` (Number) - Load balancer size ID chosen automatically by Airtel Cloud.
+- `status` (String) - Provisioning status (for example `Active` or `Created`).
+- `operating_status` (String) - Operating health status.
+- `az_name` (String) - Availability zone where the load balancer runs.
+- `created` (String) - Time when the load balancer was created.
 
-**## Import**
+## Import
 
-An existing load balancer service can be imported using its resource ID:
+To bring an existing load balancer under Terraform management, import it using its ID:
 
 ```shell
 terraform import airtelcloud_lb_service.example <load-balancer-service-id>
 ```
 
-After importing the resource, run:
-
-```shell
-terraform plan
-```
-
-to verify that the Terraform configuration matches the existing load balancer service.
-
-**## Important Notes**
-
-* `name`, `vpc_name`, and `subnet_name` are required.
-* `vpc_name` identifies the VPC in which the load balancer service is created.
-* `subnet_name` identifies the subnet associated with the load balancer service.
-* Enable `ha` for workloads that require higher availability and resilience.
-* Use the `timeouts` block when load balancer creation or deletion may take longer than the default timeout.
+Then run `terraform plan` to confirm your configuration matches the existing load balancer.

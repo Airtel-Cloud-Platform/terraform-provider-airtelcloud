@@ -1050,11 +1050,8 @@ Manages a load balancer service. All user-settable attributes are immutable -- a
 resource "airtelcloud_lb_service" "web_lb" {
   name        = "web-lb"
   description = "Load balancer for web tier"
-  network_id  = "862f1f29-f4d2-4bcb-afdd-3bd96c0ef66e"
-  vpc_id      = "029ac9b8-d93e-4691-a7cb-2f651c607cfe"
   vpc_name    = "my-vpc"
   subnet_name = "my-subnet"
-  ha          = false
 
   timeouts {
     create = "15m"
@@ -1073,7 +1070,6 @@ resource "airtelcloud_lb_service" "web_lb" {
 | `subnet_name` | String | Yes* | Subnet name, resolved to `subnet_id` within the VPC. Exactly one of `subnet_id` or `subnet_name` is required. Forces new resource. |
 | `name` | String | No | Service name. Forces new resource. |
 | `description` | String | No | Service description. Forces new resource. |
-| `ha` | Bool | No | Enable high availability. Default: `false`. Forces new resource. |
 
 #### Attribute Reference
 
