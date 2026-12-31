@@ -487,3 +487,73 @@ func TestListSecurityGroupRules(t *testing.T) {
 		})
 	}
 }
+
+func TestGetSecurityGroupRuleLiveAPIKey(t *testing.T) {
+	mockServer := testutil.NewMockServer()
+	defer mockServer.Close()
+
+	mockServer.AddHandler("GET", "/api/v2.1/networks/domain/test-org/project/test-project/networks/security-groups/sg-uuid-live/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{
+			"id": 99,
+			"uuid": "sg-uuid-live",
+			"security_group_name": "live-sg",
+			"status": "Active",
+			"security_group_rule_security_group": [
+				{
+					"id": 500,
+					"uuid": "rule-uuid-live",
+					"direction": "ingress",
+					"protocol": "tcp",
+					"port_range_min": "443",
+					"port_range_max": "443",
+					"remote_ip_prefix": "10.0.0.0/8",
+					"ethertype": "IPv4",
+					"status": "Active"
+				}
+			]
+		}`))
+	})
+
+	baseURL := strings.TrimSuffix(mockServer.URL, "/")
+	c, _ := NewClient(baseURL, "test-api-key", "test-api-secret", "south-1", "test-org", "test-project", "")
+
+	rule, err := c.GetSecurityGroupRule(context.Background(), "sg-uuid-live", "rule-uuid-live")
+	if err != nil {
+		t.Fatalf("GetSecurityGroupRule() error = %v", err)
+	}
+	if rule.ID != 500 || rule.UUID != "rule-uuid-live" {
+		t.Fatalf("unexpected rule: %+v", rule)
+	}
+}
+
+func TestCreateSecurityGroupRuleMatchesAttributes(t *testing.T) {
+	mockServer := testutil.NewMockServer()
+	defer mockServer.Close()
+
+	mockServer.AddHandler("POST", "/api/v2.1/networks/domain/test-org/project/test-project/networks/security-groups/sg-uuid-1234/bulk-security-group-rules/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode([]models.SecurityGroupRuleDetail{
+			{ID: 100, UUID: "rule-ssh", Direction: "ingress", Protocol: "tcp", PortRangeMin: "22", PortRangeMax: "22", RemoteIPPrefix: "10.0.0.0/8", Ethertype: "IPv4", Status: "Active"},
+			{ID: 101, UUID: "rule-https", Direction: "ingress", Protocol: "tcp", PortRangeMin: "443", PortRangeMax: "443", RemoteIPPrefix: "0.0.0.0/0", Ethertype: "IPv4", Status: "Active"},
+		})
+	})
+
+	baseURL := strings.TrimSuffix(mockServer.URL, "/")
+	c, _ := NewClient(baseURL, "test-api-key", "test-api-secret", "south-1", "test-org", "test-project", "")
+
+	rule, err := c.CreateSecurityGroupRule(context.Background(), "sg-uuid-1234", &models.CreateSecurityGroupRuleRequest{
+		Direction:      "ingress",
+		Protocol:       "tcp",
+		PortRangeMin:   "22",
+		PortRangeMax:   "22",
+		RemoteIPPrefix: "10.0.0.0/8",
+		Ethertype:      "IPv4",
+	})
+	if err != nil {
+		t.Fatalf("CreateSecurityGroupRule() error = %v", err)
+	}
+	if rule.UUID != "rule-ssh" || rule.ID != 100 {
+		t.Fatalf("got rule ID=%d UUID=%q, want ID=100 UUID=rule-ssh", rule.ID, rule.UUID)
+	}
+}
