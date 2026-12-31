@@ -9,8 +9,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
@@ -42,7 +40,6 @@ type LBServiceResourceModel struct {
 	SubnetName      types.String   `tfsdk:"subnet_name"`
 	VPCID           types.String   `tfsdk:"vpc_id"`
 	VPCName         types.String   `tfsdk:"vpc_name"`
-	HA              types.Bool     `tfsdk:"ha"`
 	Status          types.String   `tfsdk:"status"`
 	OperatingStatus types.String   `tfsdk:"operating_status"`
 	AZName          types.String   `tfsdk:"az_name"`
@@ -115,15 +112,6 @@ func (r *LBServiceResource) Schema(ctx context.Context, req resource.SchemaReque
 				Optional:            true,
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
-				},
-			},
-			"ha": schema.BoolAttribute{
-				MarkdownDescription: "Whether to enable high availability. Defaults to `false`.",
-				Optional:            true,
-				Computed:            true,
-				Default:             booldefault.StaticBool(false),
-				PlanModifiers: []planmodifier.Bool{
-					boolplanmodifier.RequiresReplace(),
 				},
 			},
 			"status": schema.StringAttribute{
@@ -254,7 +242,6 @@ func (r *LBServiceResource) Create(ctx context.Context, req resource.CreateReque
 		NetworkID:   subnetID,
 		VPCID:       vpcID,
 		VPCName:     data.VPCName.ValueString(),
-		HA:          data.HA.ValueBool(),
 	}
 
 	lbService, err := scopedClient.CreateLBService(ctx, createReq)

@@ -318,11 +318,9 @@ resource "airtelcloud_protection" "web_server" {
 #resource "airtelcloud_lb_service" "web_lb" {
 #  name        = "${var.resource_prefix}-web-lb"
 #  description = "Load balancer for web tier"
-#  network_id  = "862f1f29-f4d2-4bcb-afdd-3bd96c0ef66e"
-#  vpc_id      = "029ac9b8-d93e-4691-a7cb-2f651c607cfe"
 #  vpc_name    = "perftest-cell1-vpc2"
-#  ha          = false
-
+#  subnet_name = "perftest-vip-subnet"
+#
 #  timeouts {
 #    create = "15m"
 #    delete = "10m"
